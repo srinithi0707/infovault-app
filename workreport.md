@@ -1097,3 +1097,120 @@ DELETE FROM public.contact_messages WHERE email = 'itest-20261229@example.com' A
 - **Overlapping Files (`17`):** `.env.example`, `.gitignore`, `index.html`, `package-lock.json`, `package.json`, `server.ts`, `src/App.tsx`, `src/components/ContactSection.tsx`, `src/components/DownloadSection.tsx`, `src/components/FeaturesSection.tsx`, `src/components/Footer.tsx`, `src/components/Navbar.tsx`, `src/components/ReviewsSection.tsx`, `src/index.css`, `src/main.tsx`, `tsconfig.json`, `vite.config.ts`.
 - **Local Work Protected:** Commit `7dc4dba` (`396` files) and `workreport.md` (`M workreport.md`) remain intact.
 - **Recommended Safe Resolution:** Preserve `3f33848` on a backup branch (`legacy-vercel-firebase`) or merge `origin/main` with `-s ours` (`--allow-unrelated-histories`) so `main` fast-forwards cleanly without force-pushing and without re-introducing obsolete Firebase files.
+
+
+---
+
+# InfoVault — Phase 10: GitHub History Integration & Push Verification
+
+**Date:** December 29, 2026  
+**Repository:** `https://github.com/srinithi0707/infovault-app.git`
+
+1. **Backup Branch:** `legacy-vercel-firebase` → `3f33848a3b816060689f1c0d5de04973819e413c`
+2. **`workreport.md` Commit:** `ff2c123` (`docs: update Infovaulte deployment work report`)
+3. **Merge Commit (`-s ours`):** `ccc8afff5379da78b2a28b7486d92cf316a8f4ab` (`chore: preserve legacy GitHub history`)
+   - Parents verified: `ff2c12310dc05965dbd8759103463a684b903f79` and `3f33848a3b816060689f1c0d5de04973819e413c`
+   - Zero tree diff vs `ff2c123`; zero legacy Firebase files added.
+4. **Push Result:** **SUCCESS** (`3f33848..ccc8aff main -> main`, non-force push, `main` tracking `origin/main`).
+5. **Remote Refs Verified (`git ls-remote origin`):**
+   - `refs/heads/main` → `ccc8afff5379da78b2a28b7486d92cf316a8f4ab`
+   - `refs/heads/legacy-vercel-firebase` → `3f33848a3b816060689f1c0d5de04973819e413c`
+
+
+---
+
+# InfoVault — Phase 11: Render Deployment Configuration Audit
+
+**Date:** December 29, 2026  
+**Status:** Read-Only Audit Complete (`render.yaml` and source code untouched)
+
+## Findings Classification
+- **BLOCKER:**
+  1. **`NODE_ENV=production` in `render.yaml` skips `devDependencies` during `npm install`:** Both `esbuild` (root `package.json`) and `typescript` / `prisma` (`backend/package.json`) are in `devDependencies`. If `NODE_ENV=production` is active during Render's build step, `npm run build` and `npm run render:build` will fail unless `npm install --include=dev` (or `NPM_CONFIG_PRODUCTION=false`) is used.
+  2. **Missing `AWS_*` / `CLOUDINARY_*` in `render.yaml` for `infovault-mobile-api`:** `s3Upload.service.ts` throws `503 STORAGE_NOT_CONFIGURED` on `/api/uploads/image` unless AWS S3 or Cloudinary env vars are configured on Render.
+  3. **Vercel Frontend ↔ Render Website Backend CORS:** `server.ts` has no `cors` middleware. If the public download website on Vercel calls the Render website backend cross-origin (instead of proxying `/api/*` via Vercel rewrites or serving from Render), browser requests will be blocked by CORS.
+- **WARNING:**
+  1. Neither `package.json` nor `render.yaml` pins a Node.js version (`engines.node` / `NODE_VERSION`).
+  2. `workreport.md` has 1 unstaged local commit update from Phase 10; `render.yaml` was pushed in `ccc8aff`.
+- **READY:**
+  1. Both services deploy from the same GitHub repo (`srinithi0707/infovault-app`) with independent root/build/start commands and `/api/health` checks.
+  2. `certs/supabase-ca.crt` is tracked in Git and resolves via `path.resolve(process.cwd(), 'certs', 'supabase-ca.crt')` on Render.
+  3. Ephemeral filesystem safe: Website uses Supabase PostgreSQL + Cloudflare R2 (only transient Multer staging in `APK_TEMP_DIR`); Mobile API uses Prisma PostgreSQL + `multer.memoryStorage()` + S3/Cloudinary.
+
+
+---
+
+# InfoVault — Phase 13: Deployment Architecture Validation
+
+**Date:** December 29, 2026  
+**Status:** Read-Only Validation Complete (No code, `vercel.json`, or `render.yaml` modified)
+
+## 1. Production Architecture
+- **Vercel (`https://infovault-app-lac.vercel.app/`):** Serves the Vite download website (`/`, `/admin`, `/privacy`, `/terms`) AND the merged Expo Web static bundle (`/app`, `/_expo/*`, `/icons/*`, `/manifest.json`, `/sw.js`, `/assets/*`).
+- **Vercel → Render Website Backend Rewrites:** Proxies JSON API routes (`/api/public/*`, `/api/admin/auth/*`, `/api/admin/{dashboard,reviews*,messages*,settings}`, `/api/admin/versions` GET/PATCH/DELETE/publish) to `https://<infovault-website>.onrender.com`.
+- **Direct Render Website Backend Calls (Bypassing Vercel Proxy Limits):**
+  - `POST https://<infovault-website>.onrender.com/api/admin/versions/upload` (76.76 MiB APK upload → R2)
+  - `GET/HEAD https://<infovault-website>.onrender.com/api/download/*` (76.76 MiB APK streaming from R2 with HTTP `Range` + `X-InfoVault-SHA256` + `download_records` tracking)
+- **Direct Render Mobile Backend Calls (`/app` & Native Apps):**
+  - `EXPO_PUBLIC_API_URL=https://<infovault-mobile-api>.onrender.com` → handles `/api/auth/*`, `/api/home/*`, `/api/uploads/*`, etc. against mobile PostgreSQL + S3/Cloudinary.
+
+## 2. API Overlap Check
+- Both backends define `/api/health` and `/api/admin/*`. No collision occurs because the Vercel website routes `/api/*` to `infovault-website`, while Expo Web (`/app`) sends requests directly to `EXPO_PUBLIC_API_URL` (`infovault-mobile-api`).
+
+## 3. Blockers Before Production Deployment
+1. Root `vercel.json` does not exist yet (needed for `/app` SPA fallback + `/api/*` rewrites).
+2. `server.ts` needs `cors` middleware allowing `https://infovault-app-lac.vercel.app` for direct `76.76 MiB` APK upload/download calls (and `DownloadSection.tsx` / `ApkUploadTab.tsx` need `VITE_API_BASE_URL` or Render direct URL for binary transfers).
+3. `render.yaml` needs `--include=dev` in `buildCommand`s so `NODE_ENV=production` does not skip `esbuild`, `typescript`, and `prisma`.
+4. Mobile backend `CORS_ORIGIN` on Render must include `https://infovault-app-lac.vercel.app`.
+
+
+---
+
+# InfoVault — Phase 14: Deployment Preparation Implementation
+
+**Date:** December 29, 2026  
+**Status:** Local Implementation & Validation Complete (Not committed, pushed, or deployed)
+
+## Changes Implemented
+- **Backups Created:** `backups/pre-phase14-2026-12-29/` (copies of `render.yaml`, `package.json`, `server.ts`, `.env.example`, `src/lib/format.ts`, `src/components/DownloadSection.tsx`, `src/components/admin/ApkUploadTab.tsx`).
+- **`render.yaml`:** Updated `buildCommand` for both `infovault-website` and `infovault-mobile-api` to use `npm install --include=dev`; added `CORS_ORIGIN` to `infovault-website`.
+- **`server.ts`:** Added environment-based CORS middleware (`CORS_ORIGIN`/`CORS_ORIGINS`/`APP_URL`, plus localhost in dev; no wildcard origins), exposing `Content-Length`, `Content-Disposition`, `Content-Range`, `Accept-Ranges`, `X-InfoVault-SHA256`.
+- **`src/lib/format.ts`, `DownloadSection.tsx`, `ApkUploadTab.tsx`:** Added `getWebsiteApiUrl()` using `VITE_WEBSITE_API_URL` for large APK uploads (`/api/admin/versions/upload`) and downloads (`/api/download/latest`, `/api/download/:id`), while keeping JSON APIs on relative `/api/...`.
+- **`scripts/merge-expo-web.mjs` & `package.json`:** Added `build:vercel` script exporting Expo Web and merging into `dist/app/`, `dist/_expo/`, `dist/icons/`, `dist/manifest.json`, `dist/sw.js`, and `dist/assets/` without overwriting Vite assets.
+- **`tsconfig.json`:** Added `"backups"` to `"exclude"`.
+- **`vercel.json`:** Created root Vercel config with `buildCommand: "npm run build:vercel"`, `Service-Worker-Allowed: /app/` header, JSON API rewrites to `https://infovault-website.onrender.com`, `/app` + `/app/:path*` rewrites, and SPA fallback (excluding `/api/admin/versions/upload` and `/api/download/*`).
+- **`.env.example`:** Documented `CORS_ORIGIN` and `VITE_WEBSITE_API_URL`.
+
+## Validation Results
+- `npm run lint` (`tsc --noEmit`) → **PASS**
+- `npm run build:vercel` & `npm run build` → **PASS** (`dist/server.mjs` + merged `dist/app/`)
+- Mobile backend `npm run typecheck` → **PASS**
+- Live `dist/server.mjs` (`infovaulte_app` + `certs/supabase-ca.crt` + `CORS_ORIGIN=https://infovault-app-lac.vercel.app`):
+  - `/`, `/admin`, `/app`, `/app/portfolio/123`, `/privacy`, `/terms`, `/manifest.json`, `/sw.js`, `/api/health` → all **`200`**
+  - `OPTIONS /api/download/latest` (Vercel origin) → **`204`** with `Access-Control-Allow-Origin` & `Access-Control-Expose-Headers`
+  - `OPTIONS /api/download/latest` (unlisted origin) → **`403`**
+
+## Remaining Blockers / Notes
+- Note: `vercel.json` currently targets `https://infovault-website.onrender.com` — update that URL in `vercel.json` (and `VITE_WEBSITE_API_URL` in Vercel env) if Render assigns a different service URL (e.g., `infovault-website-xxxx.onrender.com`).
+- Changes are local only (awaiting approval to commit, push, and deploy).
+
+
+---
+
+# InfoVault — Phase 15: Pre-Deployment Security & Configuration Review
+
+**Date:** December 29, 2026  
+**Status:** Read-Only Review Complete (No commits, pushes, or deployments executed)
+
+## Classification
+- **BLOCKER:** **None (`0`)**
+- **WARNING:**
+  1. `vercel.json` API rewrites assume the Render website service URL is `https://infovault-website.onrender.com`; update `vercel.json` and Vercel `VITE_WEBSITE_API_URL` if Render assigns a different subdomain.
+- **READY:**
+  1. **Git Cleanliness:** Only `9` expected modified files + `2` new files (`scripts/merge-expo-web.mjs`, `vercel.json`); `0` `.env`, `.db`, `backups/`, `dist/`, `node_modules/`, or private key files staged/tracked.
+  2. **Vercel Config (`vercel.json`):** Uses `build:vercel`, scopes `/sw.js` to `/app/`, routes `/app` & `/app/*` to `/app/index.html`, proxies only website JSON APIs, and leaves APK upload/download to direct Render calls.
+  3. **Render Config (`render.yaml`):** Both services use `npm install --include=dev`, remain logically separated, and `certs/supabase-ca.crt` is tracked in Git.
+  4. **CORS & APK Transfers (`server.ts`, `format.ts`, `DownloadSection.tsx`, `ApkUploadTab.tsx`):** Strict origin allowlist (`403` on unlisted preflight, no wildcard), `Authorization` + `Range` + `X-InfoVault-SHA256` headers preserved, JSON APIs remain relative.
+
+## Final Recommendation
+**SAFE TO COMMIT AND PUSH** to `https://github.com/srinithi0707/infovault-app.git` (`main`).

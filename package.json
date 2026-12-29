@@ -10,6 +10,7 @@
     "build:web-app": "node -e \"require('child_process').execSync('npx expo export --platform web', { cwd: 'info-vaulte-package-main', stdio: 'inherit' })\"",
     "build:backend": "npm --prefix info-vaulte-package-main/backend run render:build",
     "build:all": "npm run build:web-app && npm run build",
+    "build:vercel": "npm run build:web-app && vite build && node scripts/merge-expo-web.mjs",
     "start": "node dist/server.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

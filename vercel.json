@@ -1,0 +1,96 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/app/"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/health",
+      "destination": "https://infovault-website.onrender.com/api/health"
+    },
+    {
+      "source": "/api/public/:path*",
+      "destination": "https://infovault-website.onrender.com/api/public/:path*"
+    },
+    {
+      "source": "/api/admin/auth/:path*",
+      "destination": "https://infovault-website.onrender.com/api/admin/auth/:path*"
+    },
+    {
+      "source": "/api/admin/dashboard",
+      "destination": "https://infovault-website.onrender.com/api/admin/dashboard"
+    },
+    {
+      "source": "/api/admin/versions",
+      "destination": "https://infovault-website.onrender.com/api/admin/versions"
+    },
+    {
+      "source": "/api/admin/versions/:id/publish",
+      "destination": "https://infovault-website.onrender.com/api/admin/versions/:id/publish"
+    },
+    {
+      "source": "/api/admin/versions/:id",
+      "destination": "https://infovault-website.onrender.com/api/admin/versions/:id"
+    },
+    {
+      "source": "/api/admin/reviews",
+      "destination": "https://infovault-website.onrender.com/api/admin/reviews"
+    },
+    {
+      "source": "/api/admin/reviews/:path*",
+      "destination": "https://infovault-website.onrender.com/api/admin/reviews/:path*"
+    },
+    {
+      "source": "/api/admin/messages",
+      "destination": "https://infovault-website.onrender.com/api/admin/messages"
+    },
+    {
+      "source": "/api/admin/messages/:path*",
+      "destination": "https://infovault-website.onrender.com/api/admin/messages/:path*"
+    },
+    {
+      "source": "/api/admin/settings",
+      "destination": "https://infovault-website.onrender.com/api/admin/settings"
+    },
+    {
+      "source": "/app",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/app/:path*",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/((?!_expo/|icons/|assets/|app/|manifest\\.json|sw\\.js|favicon\\.ico|api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

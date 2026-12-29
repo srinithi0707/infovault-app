@@ -9,7 +9,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { formatBytes, formatDateTime, formatNumber } from '../../lib/format';
+import { formatBytes, formatDateTime, formatNumber, getWebsiteApiUrl } from '../../lib/format';
 import type { AdminAppVersion } from '../../types/infovault';
 
 interface ApkUploadTabProps {
@@ -82,7 +82,7 @@ export function ApkUploadTab({ token, versions, onRefresh }: ApkUploadTabProps) 
     formData.append('publishNow', publishNow ? 'true' : 'false');
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/admin/versions/upload', true);
+    xhr.open('POST', getWebsiteApiUrl('/api/admin/versions/upload'), true);
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.upload.onprogress = (evt) => {
@@ -439,7 +439,7 @@ export function ApkUploadTab({ token, versions, onRefresh }: ApkUploadTabProps) 
                         )}
                         {v.isPublished && (
                           <a
-                            href={`/api/download/${v.id}`}
+                            href={getWebsiteApiUrl(`/api/download/${v.id}`)}
                             className="p-1.5 text-neutral-600 hover:text-[#080808] rounded-md hover:bg-neutral-100"
                             title="Download APK"
                             aria-label={`Download version ${v.version}`}

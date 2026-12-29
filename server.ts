@@ -247,6 +247,54 @@ async function startServer() {
     next();
   });
 
+  // Environment-based CORS (no wildcard origins; supports Vercel frontend -> Render APK upload/download)
+  const allowedOrigins = new Set<string>(
+    `${process.env.CORS_ORIGIN || ''},${process.env.CORS_ORIGINS || ''}`
+      .split(',')
+      .map((s) => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+  const appUrlOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (appUrlOrigin && isValidSafeUrl(appUrlOrigin)) {
+    try {
+      allowedOrigins.add(new URL(appUrlOrigin).origin);
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    for (const devOrigin of [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ]) {
+      allowedOrigins.add(devOrigin);
+    }
+  }
+
+  app.use((req, res, next) => {
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Range');
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'Content-Length, Content-Disposition, Content-Range, Accept-Ranges, X-InfoVault-SHA256'
+      );
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    } else if (req.method === 'OPTIONS' && origin) {
+      res.status(403).json({ error: 'Origin not allowed by CORS policy.' });
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '1mb' }));
 
   // Health Check

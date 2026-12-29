@@ -15,6 +15,7 @@ import {
   formatBytes,
   formatDate,
   formatNumber,
+  getWebsiteApiUrl,
   isSafeExternalUrl,
 } from '../lib/format';
 import type { PublicOverviewResponse } from '../types/infovault';
@@ -49,7 +50,7 @@ export function DownloadSection({
     setProgress(0);
 
     try {
-      const response = await fetch('/api/download/latest', {
+      const response = await fetch(getWebsiteApiUrl('/api/download/latest'), {
         method: 'GET',
         cache: 'no-store',
       });

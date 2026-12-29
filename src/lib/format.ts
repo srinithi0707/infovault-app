@@ -61,3 +61,13 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
+
+export function getWebsiteApiUrl(apiPath: string): string {
+  const normalizedPath = apiPath.startsWith('/') ? apiPath : `/${apiPath}`;
+  const rawBase =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env.VITE_WEBSITE_API_URL as string | undefined)
+      : undefined;
+  const base = (rawBase || '').trim().replace(/\/+$/, '');
+  return base ? `${base}${normalizedPath}` : normalizedPath;
+}
