@@ -1,0 +1,12 @@
+# Exclude backend, admin portal, and local secrets from EAS mobile build archive
+backend/
+admin/
+server/
+supabase/
+prisma/
+scripts/
+.env
+.env.local
+.env.*.local
+*.log
+.git/

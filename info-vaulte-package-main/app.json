@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "InfoVault",
+    "slug": "InfoVault",
+    "owner": "itsmearavinth4",
+    "scheme": "infovault",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.infovault.app",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "icon": "./assets/icon.png",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "InfoVault uses your location to discover nearby businesses, emergency services, and local listings.",
+        "NSPhotoLibraryUsageDescription": "InfoVault needs access to your photo library to upload business, portfolio, and profile images.",
+        "NSCameraUsageDescription": "InfoVault needs access to your camera to capture photos for your business or portfolio profile.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.infovault.app",
+      "versionCode": 1,
+      "icon": "./assets/icon.png",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "InfoVault",
+      "shortName": "InfoVault",
+      "themeColor": "#FF6900",
+      "backgroundColor": "#FFFFFF",
+      "display": "standalone",
+      "orientation": "portrait",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      "expo-web-browser",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": false
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "30c8331f-fa63-4139-96ca-d50381ab7c8a"
+      }
+    }
+  }
+}

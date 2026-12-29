@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build & runtime outputs
+build/
+dist/
+web-build/
+.expo/
+coverage/
+
+# Local SQLite databases, uploads & backups
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Environment files (keep .env.example templates)
+.env*
+!.env.example
+
+# Private keys & signing credentials (keep public certs/supabase-ca.crt)
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.p8
+*.mobileprovision
+*.orig.*
+
+# OS & logs
+.DS_Store
+*.log

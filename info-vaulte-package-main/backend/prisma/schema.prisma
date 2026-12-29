@@ -1,0 +1,1125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum AuthProviderType {
+  LOCAL
+  GOOGLE
+}
+
+enum MembershipTier {
+  BASIC
+  PREMIUM
+  PAY_PER_POST
+  YEARLY
+  GOVERNMENT
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum ApprovalStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String?    @unique
+  phone         String?    @unique
+  passwordHash  String?
+  emailVerified     Boolean    @default(false)
+  preferredLanguage String     @default("en")
+  status            UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  profile            UserProfile?
+  authProviders      AuthProvider[]
+  refreshTokens      RefreshToken[]
+  sessions           UserSession[]
+  subscriptions      MembershipSubscription[]
+  payments           Payment[]
+  shopProfiles       ShopProfile[]
+  serviceProfiles    ServiceProfile[]
+  businessPosts      BusinessPost[]
+  portfolioProfile   PortfolioProfile?
+  portfolioProjects  PortfolioProject[]
+  careerPosts        CareerPost[]
+  governmentProfiles GovernmentProfile[]
+  transportProfiles  TransportProfile[]
+  clubProfiles       ClubProfile[]
+  ePages             EPage[]
+  reviews            Review[]
+  ratings            Rating[]
+  notifications      Notification[]
+  uploadedMedia      UploadedMedia[]
+  locations          UserLocation[]
+  listingProfiles    ListingProfile[]
+  posters            Poster[]
+  posterPayments     PosterPayment[]
+
+  @@index([status])
+}
+
+model UserProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  fullName       String
+  avatarUrl      String?
+  bio            String?
+  district       String?
+  city           String?
+  locality       String?
+  selectedPlanId String?  @db.Uuid
+  status         String   @default("PENDING_PAYMENT")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([status])
+}
+
+model AuthProvider {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  provider       AuthProviderType
+  providerUserId String
+  verifiedEmail  String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model UserSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  deviceInfo String?
+  ipAddress  String?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  sessionId String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model MembershipPlan {
+  id               String         @id @default(uuid()) @db.Uuid
+  code             String         @unique
+  module           String
+  tier             MembershipTier
+  name             String
+  pricePaise       Int
+  upgradePaise     Int?
+  maxItems         Int?
+  validityDays     Int            @default(365)
+  allowsEPage      Boolean        @default(true)
+  allowsReviews    Boolean        @default(false)
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  subscriptions MembershipSubscription[]
+  payments      Payment[]
+
+  @@index([module, isActive])
+}
+
+model MembershipSubscription {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @db.Uuid
+  planId    String             @db.Uuid
+  module    String
+  tier      MembershipTier
+  status    SubscriptionStatus @default(PENDING)
+  startsAt  DateTime?
+  expiresAt DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     MembershipPlan @relation(fields: [planId], references: [id])
+  payments Payment[]
+
+  @@index([userId, module, status])
+  @@index([expiresAt])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  profileId         String?       @db.Uuid
+  planId            String        @db.Uuid
+  subscriptionId    String?       @db.Uuid
+  transactionId     String        @unique
+  amountPaise       Int
+  currency          String        @default("INR")
+  provider          String        @default("dummy")
+  isTestData        Boolean       @default(false)
+  idempotencyKey    String?       @unique
+  status            PaymentStatus @default(PENDING)
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  webhookEventId    String?       @unique
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile      UserProfile?            @relation(fields: [profileId], references: [id])
+  plan         MembershipPlan          @relation(fields: [planId], references: [id])
+  subscription MembershipSubscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([userId, status])
+  @@index([provider, isTestData])
+}
+
+model ShopProfile {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  businessName   String
+  ownerName      String
+  category       String
+  description    String
+  logoUrl        String?
+  phone          String
+  whatsapp       String?
+  email          String
+  address        String
+  district       String
+  city           String
+  locality       String?
+  latitude       Float?
+  longitude      Float?
+  approvalStatus ApprovalStatus @default(PENDING_APPROVAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessPosts BusinessPost[]
+
+  @@index([category, district, approvalStatus])
+}
+
+model ServiceProfile {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  businessName   String
+  ownerName      String
+  category       String
+  description    String
+  logoUrl        String?
+  phone          String
+  whatsapp       String?
+  email          String
+  address        String
+  district       String
+  city           String
+  locality       String?
+  latitude       Float?
+  longitude      Float?
+  approvalStatus ApprovalStatus @default(PENDING_APPROVAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([category, district, approvalStatus])
+}
+
+model BusinessPost {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  shopId      String?  @db.Uuid
+  title       String
+  description String
+  pricePaise  Int?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop ShopProfile? @relation(fields: [shopId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model PortfolioProfile {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @unique @db.Uuid
+  fullName          String
+  professionalTitle String
+  aboutMe           String
+  skills            String[]
+  education         String?
+  experience        String?
+  phone             String?
+  whatsapp          String?
+  showPhone         Boolean  @default(false)
+  showWhatsapp      Boolean  @default(false)
+  email             String
+  district          String
+  locality          String?
+  latitude          Float?
+  longitude         Float?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects PortfolioProject[]
+
+  @@index([district])
+}
+
+model PortfolioProject {
+  id           String   @id @default(uuid()) @db.Uuid
+  portfolioId  String   @db.Uuid
+  userId       String   @db.Uuid
+  title        String
+  description  String
+  technologies String[]
+  projectLink  String?
+  imageUrls    String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  portfolio PortfolioProfile @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CareerPost {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @db.Uuid
+  title       String
+  category    String
+  description String
+  district    String
+  locality    String?
+  status      ApprovalStatus @default(APPROVED)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([district, status])
+}
+
+model GovernmentProfile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @db.Uuid
+  departmentName     String
+  officeName         String
+  departmentCategory String
+  contactPerson      String
+  officialPhone      String
+  officialEmail      String
+  officeAddress      String
+  district           String
+  officialWebsite    String?
+  isVerified         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs          GovernmentJob[]
+  announcements GovernmentAnnouncement[]
+
+  @@index([district, isVerified])
+}
+
+model GovernmentJob {
+  id                  String   @id @default(uuid()) @db.Uuid
+  governmentProfileId String   @db.Uuid
+  title               String
+  description         String
+  applyUrl            String?
+  lastDate            DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  governmentProfile GovernmentProfile @relation(fields: [governmentProfileId], references: [id], onDelete: Cascade)
+}
+
+model GovernmentAnnouncement {
+  id                  String   @id @default(uuid()) @db.Uuid
+  governmentProfileId String   @db.Uuid
+  title               String
+  content             String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  governmentProfile GovernmentProfile @relation(fields: [governmentProfileId], references: [id], onDelete: Cascade)
+}
+
+model TransportProfile {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  serviceName    String
+  transportType  String
+  district       String
+  phone          String
+  approvalStatus ApprovalStatus @default(PENDING_APPROVAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routes    TransportRoute[]
+  schedules TransportSchedule[]
+
+  @@index([district, approvalStatus])
+}
+
+model TransportRoute {
+  id                 String   @id @default(uuid()) @db.Uuid
+  transportProfileId String   @db.Uuid
+  origin             String
+  destination        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  transportProfile TransportProfile @relation(fields: [transportProfileId], references: [id], onDelete: Cascade)
+}
+
+model TransportSchedule {
+  id                 String   @id @default(uuid()) @db.Uuid
+  transportProfileId String   @db.Uuid
+  departureTime      String
+  arrivalTime        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  transportProfile TransportProfile @relation(fields: [transportProfileId], references: [id], onDelete: Cascade)
+}
+
+model ClubProfile {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  clubName       String
+  clubType       String
+  description    String
+  district       String
+  city           String
+  phone          String
+  email          String
+  approvalStatus ApprovalStatus @default(PENDING_APPROVAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clubType, district, approvalStatus])
+}
+
+model EPage {
+  id             String         @id @default(uuid()) @db.Uuid
+  ownerUserId    String         @db.Uuid
+  slug           String         @unique
+  entityType     String
+  entityId       String
+  tier           MembershipTier @default(BASIC)
+  title          String
+  category       String
+  description    String
+  coverImageUrl  String?
+  logoImageUrl   String?
+  district       String
+  locality       String?
+  latitude       Float?
+  longitude      Float?
+  approvalStatus ApprovalStatus @default(APPROVED)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  owner   User     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  reviews Review[]
+  ratings Rating[]
+
+  @@index([category, district, tier, approvalStatus])
+}
+
+model Review {
+  id             String   @id @default(uuid()) @db.Uuid
+  ePageId        String   @db.Uuid
+  reviewerUserId String   @db.Uuid
+  comment        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ePage    EPage @relation(fields: [ePageId], references: [id], onDelete: Cascade)
+  reviewer User  @relation(fields: [reviewerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ePageId])
+}
+
+model Rating {
+  id             String   @id @default(uuid()) @db.Uuid
+  ePageId        String   @db.Uuid
+  reviewerUserId String   @db.Uuid
+  score          Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ePage    EPage @relation(fields: [ePageId], references: [id], onDelete: Cascade)
+  reviewer User  @relation(fields: [reviewerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([ePageId, reviewerUserId])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model UploadedMedia {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  url          String
+  publicId     String?
+  provider     String   @default("local")
+  mediaType    String   @default("image")
+  originalName String?
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([provider])
+}
+
+model UserLocation {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  locationType String   @default("manual")
+  stateId      String?  @db.Uuid
+  districtId   String?  @db.Uuid
+  townId       String?  @db.Uuid
+  stateName    String?
+  district     String
+  city         String?
+  locality     String?
+  latitude     Float?
+  longitude    Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model State {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
+  code      String     @unique
+  districts District[]
+}
+
+model District {
+  id      String @id @default(uuid()) @db.Uuid
+  stateId String @db.Uuid
+  name    String
+
+  state             State              @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  towns             Town[]
+  emergencyServices EmergencyService[]
+
+  @@unique([stateId, name])
+  @@index([stateId])
+}
+
+model Town {
+  id         String @id @default(uuid()) @db.Uuid
+  districtId String @db.Uuid
+  name       String
+  latitude   Float?
+  longitude  Float?
+
+  district          District           @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  emergencyServices EmergencyService[]
+
+  @@unique([districtId, name])
+  @@index([districtId])
+}
+
+model EmergencyCategory {
+  id       String             @id @default(uuid()) @db.Uuid
+  name     String             @unique
+  icon     String             @default("hospital")
+  status   String             @default("ACTIVE")
+  services EmergencyService[]
+}
+
+model EmergencyService {
+  id                   String   @id @default(uuid()) @db.Uuid
+  ownerId              String?  @db.Uuid
+  categoryId           String   @db.Uuid
+  subCategoryKey       String?
+  name                 String
+  description          String?
+  imageUrl             String?
+  galleryImages        String[] @default([])
+  phone                String?
+  altPhone             String?
+  whatsapp             String?
+  contactPerson        String?
+  address              String
+  landmark             String?
+  pincode              String?
+  stateId              String   @db.Uuid
+  districtId           String   @db.Uuid
+  townId               String?  @db.Uuid
+  latitude             Float?
+  longitude            Float?
+  operatingHours       String?
+  detailsJson          Json?
+  availabilityJson     Json?
+  verificationDocsJson Json?
+  verificationStatus   String   @default("PENDING")
+  isVerified           Boolean  @default(false)
+  reportCount          Int      @default(0)
+  status               String   @default("ACTIVE")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  owner    AppUser?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  category EmergencyCategory @relation(fields: [categoryId], references: [id])
+  district District          @relation(fields: [districtId], references: [id])
+  town     Town?             @relation(fields: [townId], references: [id])
+
+  @@index([ownerId])
+  @@index([categoryId, status, verificationStatus])
+  @@index([districtId, townId, categoryId, verificationStatus, isVerified])
+  @@index([latitude, longitude])
+}
+
+model Admin {
+  id           String     @id @default(uuid()) @db.Uuid
+  username     String     @unique
+  email        String     @unique
+  passwordHash String
+  role         String     @default("ADMIN")
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, createdAt])
+}
+
+model OtpVerification {
+  id         String    @id @default(uuid()) @db.Uuid
+  identifier String
+  purpose    String
+  otpHash    String
+  salt       String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([identifier, purpose])
+}
+
+model Category {
+  id            String        @id @default(uuid()) @db.Uuid
+  key           String        @unique
+  name          String
+  nameTamil     String?
+  icon          String?
+  imageUrl      String?
+  description   String?
+  isActive      Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  subcategories Subcategory[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Subcategory {
+  id         String   @id @default(uuid()) @db.Uuid
+  categoryId String   @db.Uuid
+  name       String
+  nameTamil  String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, name])
+  @@index([categoryId])
+}
+
+model ListingProfile {
+  id              String         @id @default(uuid()) @db.Uuid
+  profileCode     String         @unique
+  ownerId         String         @db.Uuid
+  categoryKey     String
+  subcategory     String?
+  profileType     String
+  title           String
+  description     String
+  logoUrl         String?
+  coverImageUrl   String?
+  district        String
+  city            String?
+  locality        String?
+  phone           String?
+  whatsapp        String?
+  email           String?
+  websiteUrl      String?
+  socialLinksJson Json?
+  galleryJson     Json?
+  detailsJson     Json?
+  status          ApprovalStatus @default(PENDING_APPROVAL)
+  isPublished     Boolean        @default(false)
+  softDeletedAt   DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, categoryKey])
+  @@index([categoryKey, district, status])
+  @@index([softDeletedAt])
+}
+
+model PaymentWebhookEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @unique
+  provider    String
+  eventType   String
+  payloadJson Json?
+  processedAt DateTime @default(now())
+}
+
+enum PosterStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PUBLISHED
+}
+
+model Poster {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  title           String
+  description     String
+  imageUrl        String
+  contactPhone    String
+  contactWhatsapp String?
+  contactEmail    String?
+  district        String?
+  status          PosterStatus    @default(DRAFT)
+  isPaid          Boolean         @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments PosterPayment[]
+
+  @@index([userId, status])
+  @@index([status, publishedAt])
+}
+
+model PosterPayment {
+  id                String        @id @default(uuid()) @db.Uuid
+  posterId          String        @db.Uuid
+  userId            String        @db.Uuid
+  amountPaise       Int           @default(500)
+  currency          String        @default("INR")
+  provider          String        @default("razorpay")
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  transactionId     String        @unique
+  status            PaymentStatus @default(PENDING)
+  verified          Boolean       @default(false)
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  poster Poster @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([posterId, status])
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+
+// ============================================================================
+// StoreMate Account, Profile & Dynamic Home Integration Models
+// ============================================================================
+
+enum PublicationStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  INACTIVE
+}
+
+model AppUser {
+  id                String   @id @default(uuid()) @db.Uuid
+  fullName          String
+  phoneNumber       String   @unique
+  username          String   @unique
+  passwordHash      String
+  preferredLanguage String   @default("en")
+  accountStatus     String   @default("ACTIVE")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  businessProfiles  BusinessProfile[]
+  portfolioProfiles AppPortfolioProfile[]
+  accountHistory    AccountHistory[]
+  sessions          Session[]
+  careerHubPosters   CareerHubPoster[]
+  emergencyServices  EmergencyService[]
+  businessProducts   AppBusinessProduct[]
+  businessServices   AppBusinessService[]
+  careerAchievements AppCareerAchievement[]
+
+  @@index([accountStatus])
+  @@map("Users")
+}
+
+model BusinessProfile {
+  id                String            @id @default(uuid()) @db.Uuid
+  userId            String            @db.Uuid
+  businessName      String
+  businessCategory  String
+  category          String
+  subCategory       String?
+  description       String
+  contactNumber     String
+  whatsappNumber    String?
+  email             String?
+  address           String?
+  district          String
+  locality          String?
+  profileImage      String?
+  galleryImages     String[]          @default([])
+  portfolioVideos   String[]          @default([])
+  socialLinks       Json?
+  dynamicFields     Json?
+  publicationStatus PublicationStatus @default(PUBLISHED)
+  publishedAt       DateTime?         @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user     AppUser              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products AppBusinessProduct[]
+  services AppBusinessService[]
+
+  @@index([userId])
+  @@index([publicationStatus, category])
+  @@index([publicationStatus, district])
+  @@map("BusinessProfiles")
+}
+
+model AppPortfolioProfile {
+  id                String            @id @default(uuid()) @db.Uuid
+  userId            String            @db.Uuid
+  portfolioType     String            @default("professional")
+  fullName          String
+  profession        String
+  category          String
+  subCategory       String?
+  description       String
+  contactNumber     String
+  whatsappNumber    String?
+  email             String?
+  location          String
+  district          String
+  locality          String?
+  profileImage      String?
+  portfolioDetails  Json?
+  dynamicFields     Json?
+  publicationStatus PublicationStatus @default(PUBLISHED)
+  publishedAt       DateTime?         @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user         AppUser                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievements AppCareerAchievement[]
+
+  @@index([userId])
+  @@index([publicationStatus, category])
+  @@index([publicationStatus, district])
+  @@map("PortfolioProfiles")
+}
+
+model AccountHistory {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @db.Uuid
+  activityType        String
+  activityDescription String
+  createdAt           DateTime @default(now())
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("AccountHistory")
+}
+
+model Session {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  refreshTokenHash String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("Sessions")
+}
+
+model CareerHubPoster {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  title       String
+  description String
+  district    String
+  imageUrl    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([district, createdAt])
+  @@index([userId])
+  @@map("CareerHubPosters")
+}
+
+model DynamicCategory {
+  id              String               @id @default(uuid()) @db.Uuid
+  key             String               @unique
+  profileType     String               @default("business")
+  name            String
+  description     String?
+  icon            String?
+  isCustom        Boolean              @default(false)
+  approvalStatus  String               @default("APPROVED")
+  createdByUserId String?              @db.Uuid
+  isActive        Boolean              @default(true)
+  sortOrder       Int                  @default(0)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  subcategories   DynamicSubcategory[]
+
+  @@index([profileType, isActive, sortOrder])
+  @@map("DynamicCategories")
+}
+
+model DynamicSubcategory {
+  id              String                 @id @default(uuid()) @db.Uuid
+  categoryId      String                 @db.Uuid
+  key             String
+  name            String
+  description     String?
+  isCustom        Boolean                @default(false)
+  approvalStatus  String                 @default("APPROVED")
+  createdByUserId String?                @db.Uuid
+  isActive        Boolean                @default(true)
+  sortOrder       Int                    @default(0)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  category        DynamicCategory        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  formDefinition  DynamicFormDefinition?
+
+  @@unique([categoryId, key])
+  @@index([categoryId, isActive, sortOrder])
+  @@map("DynamicSubcategories")
+}
+
+model DynamicFormDefinition {
+  id             String              @id @default(uuid()) @db.Uuid
+  profileType    String              @default("business")
+  categoryKey    String
+  subcategoryKey String?
+  subcategoryId  String?             @unique @db.Uuid
+  title          String
+  description    String?
+  isActive       Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  subcategory    DynamicSubcategory? @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  fields         DynamicFormField[]
+
+  @@index([profileType, categoryKey, subcategoryKey])
+  @@map("DynamicFormDefinitions")
+}
+
+model DynamicFormField {
+  id          String                @id @default(uuid()) @db.Uuid
+  formId      String                @db.Uuid
+  fieldKey    String
+  label       String
+  fieldType   String
+  placeholder String?
+  optionsJson Json?
+  isRequired  Boolean               @default(false)
+  isEnabled   Boolean               @default(true)
+  sortOrder   Int                   @default(0)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  form        DynamicFormDefinition @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, fieldKey])
+  @@index([formId, isEnabled, sortOrder])
+  @@map("DynamicFormFields")
+}
+
+model AppPlatformConfig {
+  key                String   @id
+  platformFeePaise   Int      @default(250)
+  platformFeeEnabled Boolean  @default(false)
+  taxRateBps         Int      @default(0)
+  updatedAt          DateTime @updatedAt
+
+  @@map("AppPlatformConfig")
+}
+
+model AppBusinessProduct {
+  id                String          @id @default(uuid()) @db.Uuid
+  businessProfileId String          @db.Uuid
+  userId            String          @db.Uuid
+  name              String
+  pricePaise        Int
+  description       String?
+  imageUrl          String?
+  sortOrder         Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  user            AppUser         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessProfileId, sortOrder])
+  @@index([userId])
+  @@map("AppBusinessProducts")
+}
+
+model AppBusinessService {
+  id                String          @id @default(uuid()) @db.Uuid
+  businessProfileId String          @db.Uuid
+  userId            String          @db.Uuid
+  name              String
+  pricePaise        Int
+  isStartingPrice   Boolean         @default(false)
+  imageUrl          String?
+  sortOrder         Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  user            AppUser         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessProfileId, sortOrder])
+  @@index([userId])
+  @@map("AppBusinessServices")
+}
+
+model AppCareerAchievement {
+  id                 String              @id @default(uuid()) @db.Uuid
+  portfolioProfileId String              @db.Uuid
+  userId             String              @db.Uuid
+  title              String
+  description        String?
+  imageUrl           String?
+  achievedDate       String?
+  sortOrder          Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  portfolioProfile AppPortfolioProfile @relation(fields: [portfolioProfileId], references: [id], onDelete: Cascade)
+  user             AppUser             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioProfileId, sortOrder])
+  @@index([userId])
+  @@map("AppCareerAchievements")
+}

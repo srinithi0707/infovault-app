@@ -1,0 +1,6 @@
+{
+  "name": "InfoVault",
+  "description": "Everything Around You — Official InfoVault website and Android APK download portal for local businesses, portfolios, emergency services, and government applications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,512 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../server/storemate.db"
+}
+
+model Category {
+  id          String            @id
+  slug        String            @unique
+  name        String
+  description String?
+  isActive    Boolean           @default(true)
+  sortOrder   Int               @default(0)
+  profiles    CategoryProfile[]
+}
+
+model District {
+  id          String               @id
+  name        String               @unique
+  code        String               @unique
+  isActive    Boolean              @default(true)
+  assignments DistrictAssignment[]
+}
+
+model Membership {
+  id              String            @id
+  name            String
+  category        String
+  price           Int
+  maxMediaUploads Int?
+  isElite         Boolean           @default(false)
+  isActive        Boolean           @default(true)
+  duration        Int               @default(365)
+  features        String
+  shops           Shop[]
+  profiles        CategoryProfile[]
+  subscriptions   Subscription[]
+
+  @@index([category])
+}
+
+model Shop {
+  id               String           @id
+  ownerId          String
+  shopName         String
+  shopCategory     String?
+  description      String
+  logoUrl          String
+  phoneNumber      String?
+  whatsappNumber   String?
+  address          String?
+  district         String?
+  city             String?
+  area             String?
+  mapUrl           String?
+  membershipId     String?
+  membership       Membership?      @relation(fields: [membershipId], references: [id])
+  membershipStatus String           @default("active")
+  moderationStatus String           @default("Approved")
+  isPublished      Boolean          @default(false)
+  coverImagesJson  String?
+  brandName        String?
+  aboutIntro       String?
+  brandStory       String?
+  servicesSummary  String?
+  specialties      String?
+  experience       String?
+  achievements     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  socialLinks      ShopSocialLink[]
+  media            ShopMedia[]
+  posts            BusinessPost[]
+  projects         BusinessProject[]
+
+  @@index([ownerId])
+  @@index([district])
+}
+
+model BusinessPost {
+  id         String                @id
+  businessId String
+  business   Shop                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  authorId   String
+  postType   String                @default("update")
+  caption    String
+  mediaUrl   String?
+  mediaType  String?
+  likesCount Int                   @default(0)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  likes      BusinessPostLike[]
+  comments   BusinessPostComment[]
+
+  @@index([businessId, createdAt])
+}
+
+model BusinessPostLike {
+  id        String       @id
+  postId    String
+  post      BusinessPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime     @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model BusinessPostComment {
+  id          String       @id
+  postId      String
+  post        BusinessPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId      String
+  userName    String
+  commentText String
+  createdAt   DateTime     @default(now())
+
+  @@index([postId])
+}
+
+model BusinessProject {
+  id               String                 @id
+  businessId       String
+  business         Shop                   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ownerId          String
+  title            String
+  category         String
+  shortDescription String
+  fullDescription  String?
+  coverImageUrl    String
+  status           String?
+  completionDate   String?
+  servicesUsedJson String?
+  videoUrl         String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  images           BusinessProjectImage[]
+
+  @@index([businessId, createdAt])
+}
+
+model BusinessProjectImage {
+  id        String          @id
+  projectId String
+  project   BusinessProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  imageUrl  String
+  caption   String?
+  sortOrder Int             @default(0)
+
+  @@index([projectId])
+}
+
+model ShopSocialLink {
+  id        String  @id
+  shopId    String
+  shop      Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  platform  String
+  url       String
+  isVisible Boolean @default(true)
+
+  @@index([shopId])
+}
+
+model ShopMedia {
+  id        String   @id
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  mediaUrl  String
+  mediaType String
+  caption   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([shopId])
+}
+
+model CategoryProfile {
+  id               String                @id
+  ownerId          String
+  categoryKey      String
+  category         Category?             @relation(fields: [categoryKey], references: [slug])
+  title            String
+  district         String?
+  membershipId     String?
+  membership       Membership?           @relation(fields: [membershipId], references: [id])
+  approvalStatus   String                @default("DRAFT")
+  isPublished      Boolean               @default(false)
+  rejectionReason  String?
+  submittedAt      DateTime?
+  approvedAt       DateTime?
+  approvedBy       String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  serviceProfile   ServiceProfile?
+  transportProfile TransportProfile?
+  govDepartment    GovernmentDepartment?
+  media            ProfileMedia[]
+  documents        ProfileDocument[]
+
+  @@index([ownerId])
+  @@index([categoryKey, approvalStatus])
+  @@index([district])
+}
+
+model ServiceProfile {
+  id              String          @id
+  profileId       String          @unique
+  profile         CategoryProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  businessName    String
+  serviceCategory String
+  description     String
+  imageUrl        String?
+  servicesOffered String
+  pricing         String?
+  workingHours    String?
+  phoneNumber     String?
+  whatsappNumber  String?
+  socialLinksJson String?
+  district        String?
+  city            String?
+  area            String?
+  fullAddress     String?
+  mapUrl          String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([serviceCategory])
+  @@index([district])
+}
+
+model TransportProfile {
+  id                    String          @id
+  profileId             String          @unique
+  profile               CategoryProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  businessName          String
+  transportType         String
+  vehicleType           String?
+  startingLocation      String
+  destination           String
+  intermediateStopsJson String?
+  routeDescription      String?
+  departureTime         String?
+  arrivalTime           String?
+  operatingDaysJson     String?
+  ticketPrice           String?
+  bookingContact        String?
+  whatsappNumber        String?
+  location              String?
+  district              String?
+  vehicleImagesJson     String?
+  routeInfo             String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([transportType])
+  @@index([district])
+}
+
+model GovernmentDepartment {
+  id                 String                  @id
+  profileId          String                  @unique
+  profile            CategoryProfile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  departmentName     String
+  officeName         String
+  departmentCategory String
+  district           String
+  city               String?
+  officeAddress      String?
+  officeDescription  String?
+  officialPhone      String?
+  officialEmail      String?
+  officeTimings      String?
+  officialWebsite    String?
+  mapUrl             String?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  applications       GovernmentApplication[]
+
+  @@index([district])
+  @@index([departmentCategory])
+}
+
+model GovernmentApplication {
+  id                  String                @id
+  departmentId        String?
+  department          GovernmentDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  ownerId             String
+  applicationName     String
+  departmentName      String
+  description         String
+  eligibilityCriteria String?
+  requiredDocuments   String?
+  applicationFee      String?
+  startDate           String?
+  lastDate            String?
+  officialLink        String
+  instructions        String?
+  applicationPdfUrl   String?
+  supportingDocsJson  String?
+  contactDetails      String?
+  district            String?
+  approvalStatus      String                @default("PENDING_APPROVAL")
+  officialSourceUrl   String
+  lastUpdatedAt       DateTime              @default(now())
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([district])
+  @@index([approvalStatus])
+  @@index([departmentName])
+}
+
+model GovernmentAnnouncement {
+  id                String   @id
+  ownerId           String
+  title             String
+  departmentName    String
+  district          String?
+  summary           String
+  officialSourceUrl String
+  documentUrl       String?
+  approvalStatus    String   @default("PENDING_APPROVAL")
+  lastUpdatedAt     DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  @@index([district])
+  @@index([approvalStatus])
+}
+
+model TrainSchedule {
+  id                 String         @id
+  ownerId            String
+  trainName          String
+  trainNumber        String
+  trainType          String
+  district           String
+  startingStation    String
+  destinationStation String
+  departureTime      String
+  arrivalTime        String
+  operatingDaysJson  String
+  platformNumber     String?
+  schedulePdfUrl     String?
+  officialSourceUrl  String?
+  contributorName    String?
+  verificationStatus String         @default("PENDING_VERIFICATION")
+  approvalStatus     String         @default("PENDING_APPROVAL")
+  lastUpdatedAt      DateTime       @default(now())
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  stations           TrainStation[]
+
+  @@index([district])
+  @@index([trainNumber])
+  @@index([approvalStatus])
+}
+
+model TrainStation {
+  id              String        @id
+  trainScheduleId String
+  trainSchedule   TrainSchedule @relation(fields: [trainScheduleId], references: [id], onDelete: Cascade)
+  stationName     String
+  arrivalTime     String?
+  departureTime   String?
+  stopOrder       Int           @default(0)
+
+  @@index([trainScheduleId])
+}
+
+model Contributor {
+  id                     String   @id
+  userId                 String   @unique
+  fullName               String
+  email                  String
+  role                   String   @default("CONTRIBUTOR")
+  assignedCategoriesJson String
+  assignedDistrictsJson  String
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model DistrictAssignment {
+  id          String    @id
+  userId      String
+  districtId  String?
+  districtRef District? @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  district    String
+  categoryKey String
+  role        String    @default("CONTRIBUTOR")
+  assignedBy  String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([district, categoryKey])
+}
+
+model ProfileMedia {
+  id        String          @id
+  profileId String
+  profile   CategoryProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  mediaUrl  String
+  mediaType String
+  caption   String?
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@index([profileId])
+}
+
+model ProfileDocument {
+  id           String          @id
+  profileId    String
+  profile      CategoryProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title        String
+  documentUrl  String
+  documentType String          @default("pdf")
+  createdAt    DateTime        @default(now())
+
+  @@index([profileId])
+}
+
+model Subscription {
+  id              String      @id
+  customerId      String
+  categoryKey     String
+  membershipId    String?
+  membership      Membership? @relation(fields: [membershipId], references: [id])
+  planId          String
+  planName        String
+  amountInr       Int
+  validityDays    Int         @default(365)
+  paymentStatus   String
+  razorpayOrderId String
+  razorpayPayId   String?
+  activatedAt     DateTime?
+  expiresAt       DateTime?
+  status          String      @default("pending")
+  createdAt       DateTime    @default(now())
+
+  @@index([customerId, categoryKey])
+}
+
+model Payment {
+  transactionId String   @id
+  customerId    String
+  customerName  String
+  phoneNumber   String
+  planName      String
+  amountInr     Int
+  paymentDate   String
+  status        String
+
+  @@index([customerId])
+}
+
+model ContentApproval {
+  id                 String   @id
+  entityType         String
+  entityId           String
+  action             String
+  previousStatus     String?
+  newStatus          String
+  previousValuesJson String?
+  currentValuesJson  String?
+  actorId            String
+  actorRole          String
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model NearbyCategory {
+  id               String            @id
+  name             String
+  icon             String
+  parentCategoryId String?
+  isEmergency      Boolean           @default(false)
+  isActive         Boolean           @default(true)
+  sortOrder        Int               @default(0)
+  providers        ServiceProvider[]
+}
+
+model ServiceProvider {
+  id                 String          @id
+  accountId          String
+  businessName       String
+  categoryId         String
+  category           NearbyCategory  @relation(fields: [categoryId], references: [id])
+  subCategoryId      String?
+  description        String
+  phone              String
+  image              String?
+  address            String
+  district           String
+  city               String
+  locality           String?
+  latitude           Float?
+  longitude          Float?
+  isActive           Boolean         @default(true)
+  availabilityStatus String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([categoryId, district])
+  @@index([latitude, longitude])
+}
