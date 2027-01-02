@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "installCommand": "npm install && npm --prefix info-vaulte-package-main install",
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
   "headers": [
