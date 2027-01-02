@@ -130,8 +130,10 @@ export async function createBusinessProfile(
         ? input.category.toLowerCase()
         : resolveHomeBusinessCategory(input.businessCategory);
 
-    const pubStatus: PublicationStatus = input.publicationStatus || 'PUBLISHED';
-    const publishedAt = pubStatus === 'PUBLISHED' ? new Date() : null;
+    // Strict payment-before-publication: all newly created business profiles start as DRAFT
+    // and are published only after server-side Razorpay verification.
+    const pubStatus: PublicationStatus = 'DRAFT';
+    const publishedAt = null;
 
     return prisma.$transaction(async (tx) => {
       const created = await tx.businessProfile.create({
@@ -195,6 +197,68 @@ export async function getBusinessProfileByIdPublic(id: string) {
   return profile;
 }
 
+const fullBusinessCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+export async function getFullBusinessProfilePublic(id: string) {
+  const now = Date.now();
+  const cached = fullBusinessCache.get(id);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
+  const profile = await prisma.businessProfile.findUnique({
+    where: { id },
+  });
+  if (!profile || profile.publicationStatus !== 'PUBLISHED') {
+    return { business: null, posts: [], projects: [], mediaGallery: [] };
+  }
+
+  const rawSocial = (profile.socialLinks || {}) as Record<string, string>;
+  const socialLinks = Object.entries(rawSocial)
+    .filter(([, url]) => Boolean(url && String(url).trim()))
+    .map(([platform, url], idx) => ({
+      id: `${profile.id}-soc-${idx}`,
+      platform,
+      url: String(url).trim(),
+      isVisible: true,
+    }));
+
+  const dyn = (profile.dynamicFields || {}) as Record<string, unknown>;
+  const result = {
+    business: {
+      id: profile.id,
+      ownerId: profile.userId,
+      shopName: profile.businessName,
+      shopCategory: profile.businessCategory || profile.category,
+      description: profile.description,
+      logoUrl: profile.profileImage || '',
+      phoneNumber: profile.contactNumber,
+      whatsappNumber: profile.whatsappNumber,
+      address: profile.address,
+      district: profile.district,
+      city: profile.locality || profile.district,
+      area: profile.locality || profile.district,
+      mapUrl: typeof dyn.mapUrl === 'string' ? dyn.mapUrl : null,
+      isElite: true,
+      coverImages: Array.isArray(profile.galleryImages) ? profile.galleryImages : [],
+      brandName: typeof dyn.brandName === 'string' ? dyn.brandName : null,
+      aboutIntro: typeof dyn.aboutIntro === 'string' ? dyn.aboutIntro : null,
+      brandStory: typeof dyn.brandStory === 'string' ? dyn.brandStory : null,
+      servicesSummary: typeof dyn.servicesSummary === 'string' ? dyn.servicesSummary : null,
+      specialties: typeof dyn.specialties === 'string' ? dyn.specialties : null,
+      experience: typeof dyn.experience === 'string' ? dyn.experience : null,
+      achievements: typeof dyn.achievements === 'string' ? dyn.achievements : null,
+      socialLinks,
+    },
+    posts: [],
+    projects: [],
+    mediaGallery: [],
+  };
+
+  fullBusinessCache.set(id, { data: result, expiresAt: now + 30_000 });
+  return result;
+}
+
 export async function updateMyBusinessProfile(
   userId: string,
   input: Partial<BusinessProfileInput>,
@@ -231,7 +295,24 @@ export async function updateMyBusinessProfile(
       ? input.category.toLowerCase()
       : resolveHomeBusinessCategory(nextBusinessCategory);
 
-  const nextPubStatus = input.publicationStatus ?? existing.publicationStatus;
+  const requestedPubStatus = input.publicationStatus ?? existing.publicationStatus;
+  if (requestedPubStatus === 'PUBLISHED' && existing.publicationStatus !== 'PUBLISHED') {
+    const paidRows = await prisma.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT "id"::text FROM "AppPaymentTransaction"
+       WHERE "userId" = $1::uuid AND "targetId" = $2 AND "status" = 'SUCCESS' AND "verified" = TRUE
+       LIMIT 1`,
+      userId,
+      existing.id
+    ).catch(() => []);
+    if (!paidRows[0]) {
+      throw new AppError(
+        402,
+        'Payment verification is required before publishing this business profile.',
+        'PAYMENT_REQUIRED'
+      );
+    }
+  }
+  const nextPubStatus = requestedPubStatus;
   const publishedAt =
     nextPubStatus === 'PUBLISHED' ? existing.publishedAt || new Date() : null;
 

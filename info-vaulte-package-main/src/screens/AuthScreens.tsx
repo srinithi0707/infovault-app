@@ -114,8 +114,8 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: Math.max(insets.top, 24) + 20,
-            paddingBottom: Math.max(insets.bottom, 24) + 20,
+            paddingTop: Math.max(insets.top, 16) + 8,
+            paddingBottom: Math.max(insets.bottom, 20) + 16,
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -123,15 +123,19 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
       >
         <View style={styles.brandHeader}>
           <Image
-            source={require('../../assets/infovault-logo.png')}
+            source={require('../../assets/upm-logo.png')}
             style={styles.brandLogo}
             resizeMode="contain"
           />
+          <Text style={{ fontSize: 22, fontWeight: '900', letterSpacing: 0.6, marginTop: 6 }}>
+            <Text style={{ color: '#0F172A' }}>UPM </Text>
+            <Text style={{ color: '#FF6900' }}>App</Text>
+          </Text>
           <Text style={styles.brandSubTagline}>Everything Around You</Text>
           <Text style={styles.brandTagline}>
             {mode === 'login'
-              ? 'Sign in to your InfoVault account'
-              : 'Create your InfoVault account'}
+              ? 'Sign in to your UPM App account'
+              : 'Create your UPM App account'}
           </Text>
         </View>
 
@@ -326,13 +330,13 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FFFFFF' },
-  brandLogo: { width: 210, height: 150, marginBottom: 4 },
+  brandLogo: { width: 250, height: 190, marginBottom: 2 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
   },
-  brandHeader: { alignItems: 'center', marginBottom: 18 },
+  brandHeader: { alignItems: 'center', marginBottom: 14 },
   brandText: { fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
   brandStore: { color: '#111827' },
   brandMate: { color: COLORS.primary },

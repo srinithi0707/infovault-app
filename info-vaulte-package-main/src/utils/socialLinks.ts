@@ -6,6 +6,9 @@ export type SupportedSocialPlatform =
   | 'facebook'
   | 'x'
   | 'whatsapp'
+  | 'snapchat'
+  | 'pinterest'
+  | 'threads'
   | 'website';
 
 export interface SocialPlatformConfig {
@@ -65,6 +68,27 @@ export const SOCIAL_PLATFORM_CONFIGS: readonly SocialPlatformConfig[] = [
     inputHint: 'Enter WhatsApp number or wa.me URL',
     prefixLabel: 'wa.me/',
     placeholder: 'e.g. 9842200000',
+  },
+  {
+    key: 'snapchat',
+    label: 'Snapchat',
+    inputHint: 'Enter Snapchat username or URL',
+    prefixLabel: 'snapchat.com/add/',
+    placeholder: 'e.g. aravinth',
+  },
+  {
+    key: 'pinterest',
+    label: 'Pinterest',
+    inputHint: 'Enter Pinterest username or URL',
+    prefixLabel: 'pinterest.com/',
+    placeholder: 'e.g. aravinth',
+  },
+  {
+    key: 'threads',
+    label: 'Threads',
+    inputHint: 'Enter Threads @username or URL',
+    prefixLabel: 'threads.net/@',
+    placeholder: 'e.g. aravinth',
   },
   {
     key: 'website',
@@ -142,7 +166,7 @@ export function buildSocialUrl(
   // Handle manually pasted full URLs or domain-prefixed inputs
   if (
     isFullUrl(trimmed) ||
-    /^(instagram\.com|t\.me|telegram\.me|linkedin\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|x\.com|twitter\.com)\//i.test(
+    /^(instagram\.com|t\.me|telegram\.me|linkedin\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|x\.com|twitter\.com|snapchat\.com|pinterest\.com|threads\.net)\//i.test(
       trimmed
     )
   ) {
@@ -207,6 +231,24 @@ export function buildSocialUrl(
         return { url: '', valid: false, error: 'Enter a valid X username.' };
       }
       return { url: `https://x.com/${withoutAt}`, valid: true };
+    }
+    case 'snapchat': {
+      if (!USERNAME_PATTERN.test(withoutAt)) {
+        return { url: '', valid: false, error: 'Enter a valid Snapchat username.' };
+      }
+      return { url: `https://www.snapchat.com/add/${withoutAt}`, valid: true };
+    }
+    case 'pinterest': {
+      if (!USERNAME_PATTERN.test(withoutAt)) {
+        return { url: '', valid: false, error: 'Enter a valid Pinterest username.' };
+      }
+      return { url: `https://www.pinterest.com/${withoutAt}/`, valid: true };
+    }
+    case 'threads': {
+      if (!USERNAME_PATTERN.test(withoutAt)) {
+        return { url: '', valid: false, error: 'Enter a valid Threads username.' };
+      }
+      return { url: `https://www.threads.net/@${withoutAt}`, valid: true };
     }
     default: {
       const candidate = normalizeFullUrl(trimmed);

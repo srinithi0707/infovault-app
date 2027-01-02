@@ -42,8 +42,10 @@ import { resolvePortfolioPricing } from '../data/pricingConfig';
 import { COLORS, RADIUS } from '../theme/theme';
 import { CircularLogoPicker } from './CircularLogoPicker';
 import { CompanyServicesEditor } from './CompanyServicesEditor';
+import { CategoryPaymentModal } from './CategoryPaymentModal';
 import { PortfolioMemoriesEditor } from './PortfolioMemoriesEditor';
 import { ProfileProjectItem, ProjectsEditor } from './ProjectsSection';
+import { SearchableCategoryDropdown } from './SearchableCategoryDropdown';
 import { sanitizeSocialLinks } from './SocialLinksSection';
 import {
   calculateDurationFromStart,
@@ -118,12 +120,15 @@ const CareerHubCreateProfileModalInner: React.FC<
   );
 
   // Common fields
+  const [username, setUsername] = useState(String(ed.username || ''));
   const [fullName, setFullName] = useState(editingProfile?.fullName || '');
+  const [draftProfile, setDraftProfile] = useState<BackendPortfolioProfile | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
   const [profession, setProfession] = useState(editingProfile?.profession || '');
   const [profileImage, setProfileImage] = useState<string | null>(
     editingProfile?.profileImage || null
   );
-  const [district, setDistrict] = useState(editingProfile?.district || 'Coimbatore');
+  const [district, setDistrict] = useState(editingProfile?.district || 'Udumalpet');
   const [locality, setLocality] = useState(
     editingProfile?.locality || editingProfile?.location || ''
   );
@@ -230,6 +235,9 @@ const CareerHubCreateProfileModalInner: React.FC<
     Array.isArray(ed.certificates) ? ed.certificates.join(', ') : ''
   );
   const [educationText, setEducationText] = useState(String(ed.education || ''));
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4 | 5>(
+    editingProfile ? 2 : 1
+  );
 
   // Influencers & Digital Marketing
   const [contentCategory, setContentCategory] = useState(String(ed.contentCategory || ''));
@@ -333,6 +341,31 @@ const CareerHubCreateProfileModalInner: React.FC<
   );
   const [companyDescription, setCompanyDescription] = useState(
     String(ed.companyDescription || (editingProfile?.category === 'Companies' ? editingProfile?.description : '') || '')
+  );
+
+  // Family customization
+  const [familyStory, setFamilyStory] = useState(String(ed.familyStory || ''));
+  const [familyHeadName, setFamilyHeadName] = useState(String(ed.familyHeadName || ''));
+  const [familyMembersCount, setFamilyMembersCount] = useState(
+    String(ed.familyMembersCount || '')
+  );
+
+  // Fitness Persons customization
+  const [fitnessSpecialty, setFitnessSpecialty] = useState(
+    String(ed.fitnessSpecialty || '')
+  );
+  const [gymStudioName, setGymStudioName] = useState(String(ed.gymStudioName || ''));
+  const [fitnessCertifications, setFitnessCertifications] = useState(
+    String(ed.fitnessCertifications || '')
+  );
+  const [fitnessFocus, setFitnessFocus] = useState(String(ed.fitnessFocus || ''));
+
+  // Lawyer customization
+  const [barCouncilId, setBarCouncilId] = useState(String(ed.barCouncilId || ''));
+  const [practiceAreas, setPracticeAreas] = useState(String(ed.practiceAreas || ''));
+  const [courtName, setCourtName] = useState(String(ed.courtName || ''));
+  const [consultationDetails, setConsultationDetails] = useState(
+    String(ed.consultationDetails || '')
   );
   const [companyEstablishedDate, setCompanyEstablishedDate] = useState(
     String(ed.companyEstablishedDate || ed.establishedYear || '')
@@ -523,6 +556,10 @@ const CareerHubCreateProfileModalInner: React.FC<
         'IT Professional'
       );
     }
+    if (selectedCategory === 'Family') return 'Family Profile';
+    if (selectedCategory === 'Fitness Persons') {
+      return fitnessSpecialty.trim() || 'Fitness Professional';
+    }
     if (selectedCategory === 'Other Business Profiles') return customBusinessCategory.trim() || 'Business Profile';
     return selectedCategory;
   };
@@ -604,6 +641,7 @@ const CareerHubCreateProfileModalInner: React.FC<
         : sportName.trim() || selectedSportOption;
 
     const portfolioDetails: Record<string, unknown> = {
+      username: username.trim() || undefined,
       subProfileType: resolveSubProfileType(),
       itProfession: selectedITProfession || undefined,
       dynamicDetails: dynamicCareerValues,
@@ -686,9 +724,35 @@ const CareerHubCreateProfileModalInner: React.FC<
       memories:
         selectedCategory === 'Couples' ||
         selectedCategory === 'Friends' ||
-        selectedCategory === 'Teams'
+        selectedCategory === 'Teams' ||
+        selectedCategory === 'Family' ||
+        selectedCategory === 'Fitness Persons'
           ? memories.slice(0, 5)
           : undefined,
+      familyStory:
+        selectedCategory === 'Family' ? familyStory.trim() || undefined : undefined,
+      familyHeadName:
+        selectedCategory === 'Family' ? familyHeadName.trim() || undefined : undefined,
+      familyMembersCount:
+        selectedCategory === 'Family' ? familyMembersCount.trim() || undefined : undefined,
+      fitnessSpecialty:
+        selectedCategory === 'Fitness Persons' ? fitnessSpecialty.trim() || undefined : undefined,
+      gymStudioName:
+        selectedCategory === 'Fitness Persons' ? gymStudioName.trim() || undefined : undefined,
+      fitnessCertifications:
+        selectedCategory === 'Fitness Persons'
+          ? fitnessCertifications.trim() || undefined
+          : undefined,
+      fitnessFocus:
+        selectedCategory === 'Fitness Persons' ? fitnessFocus.trim() || undefined : undefined,
+      barCouncilId:
+        selectedCategory === 'Lawyer' ? barCouncilId.trim() || undefined : undefined,
+      practiceAreas:
+        selectedCategory === 'Lawyer' ? practiceAreas.trim() || undefined : undefined,
+      courtName:
+        selectedCategory === 'Lawyer' ? courtName.trim() || undefined : undefined,
+      consultationDetails:
+        selectedCategory === 'Lawyer' ? consultationDetails.trim() || undefined : undefined,
       loveStory:
         selectedCategory === 'Couples' ? loveStory.trim() || undefined : undefined,
       relationshipStartDate:
@@ -798,16 +862,34 @@ const CareerHubCreateProfileModalInner: React.FC<
         ).catch(() => {});
       }
 
-      const res = editingProfile
-        ? await updatePortfolioProfileByIdApi(editingProfile.id, payload, accessToken)
-        : await createPortfolioProfileApi(payload, accessToken);
-      onSaved(res.portfolioProfile);
-      onClose();
-      notifyModal({
-        kind: 'success',
-        title: editingProfile ? 'Profile Updated' : 'Profile Published',
-        message: 'Your Career Hub profile has been saved successfully.',
-      });
+      if (editingProfile) {
+        const res = await updatePortfolioProfileByIdApi(editingProfile.id, payload, accessToken);
+        onSaved(res.portfolioProfile);
+        onClose();
+        notifyModal({
+          kind: 'success',
+          title: 'Profile Updated',
+          message: 'Your Career Hub profile has been updated successfully.',
+        });
+      } else {
+        // Strict payment-before-publication: create/reuse DRAFT first, then open Razorpay checkout
+        const draft = draftProfile
+          ? (
+              await updatePortfolioProfileByIdApi(
+                draftProfile.id,
+                { ...payload, publicationStatus: 'DRAFT' },
+                accessToken
+              )
+            ).portfolioProfile
+          : (
+              await createPortfolioProfileApi(
+                { ...payload, publicationStatus: 'DRAFT' },
+                accessToken
+              )
+            ).portfolioProfile;
+        setDraftProfile(draft);
+        setPayOpen(true);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to save profile.';
       setErrorMsg(msg);
@@ -826,33 +908,79 @@ const CareerHubCreateProfileModalInner: React.FC<
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title}>
-              {editingProfile ? 'Edit Career Hub Profile' : 'Create Career Hub Profile'}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>
+                {editingProfile ? 'Edit Career Hub Profile' : 'Create Career Hub Profile'}
+              </Text>
+              <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>
+                Step {wizardStep} of 5 •{' '}
+                {wizardStep === 1
+                  ? 'Select Profile Category'
+                  : wizardStep === 2
+                    ? 'Basic Info & Profile Photo'
+                    : wizardStep === 3
+                      ? 'Skills, Details & Experience'
+                      : wizardStep === 4
+                        ? 'Location & Contact Info'
+                        : 'Review & Submit'}
+              </Text>
+            </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={COLORS.textPrimary} />
             </TouchableOpacity>
           </View>
 
+          {/* 5-Step Progress Indicator */}
+          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <View
+                key={s}
+                style={{
+                  flex: 1,
+                  height: 4,
+                  borderRadius: 999,
+                  backgroundColor: s <= wizardStep ? COLORS.primary : '#E5E7EB',
+                }}
+              />
+            ))}
+          </View>
+
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {/* 7 Main Categories Selector */}
-            <Text style={styles.label}>Category (7 Career Hub Categories)</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
-              {CAREER_HUB_MAIN_CATEGORIES.map((cat) => {
-                const active = selectedCategory === cat.name;
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    onPress={() => setSelectedCategory(cat.name)}
-                    style={[styles.catChip, active && styles.catChipActive]}
-                  >
-                    <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
-                      {cat.name}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            {/* STEP 1: SELECT PROFILE CATEGORY (Searchable Dropdown) */}
+            {wizardStep === 1 ? (
+              <>
+                <SearchableCategoryDropdown
+                  label="Select Profile Category *"
+                  placeholder="Tap to search & select profile category..."
+                  modalTitle="Select Profile Category"
+                  options={CAREER_HUB_MAIN_CATEGORIES.map((c) => c.name)}
+                  value={selectedCategory}
+                  onSelect={(val) => setSelectedCategory(val)}
+                />
+                {(() => {
+                  const chosen = CAREER_HUB_MAIN_CATEGORIES.find(
+                    (c) => c.name === selectedCategory
+                  );
+                  return chosen ? (
+                    <View
+                      style={{
+                        backgroundColor: '#FFF7ED',
+                        borderWidth: 1,
+                        borderColor: '#FED7AA',
+                        borderRadius: 12,
+                        padding: 12,
+                        marginBottom: 12,
+                      }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: COLORS.primary }}>
+                        {chosen.name}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>
+                        {chosen.subtitle}
+                      </Text>
+                    </View>
+                  ) : null;
+                })()}
 
             {/* Sub-type Switchers */}
             {selectedCategory === 'Photography & Video Editing' && (
@@ -917,10 +1045,13 @@ const CareerHubCreateProfileModalInner: React.FC<
                 ))}
               </View>
             )}
+              </>
+            ) : null}
 
-            {previewMode ? (
+            {/* STEP 5: REVIEW & SUBMIT */}
+            {wizardStep === 5 ? (
               <View style={styles.previewCard}>
-                <Text style={styles.previewHeading}>Profile Preview</Text>
+                <Text style={styles.previewHeading}>Review Your Profile</Text>
                 <View style={styles.previewTop}>
                   {profileImage ? (
                     <Image source={{ uri: profileImage }} style={styles.avatarPreview} />
@@ -931,18 +1062,31 @@ const CareerHubCreateProfileModalInner: React.FC<
                     <Text style={styles.previewMeta}>
                       {selectedCategory} • {locality ? `${locality}, ` : ''}{district}
                     </Text>
+                    {contactNumber ? (
+                      <Text style={styles.previewMeta}>Phone: {contactNumber}</Text>
+                    ) : null}
                   </View>
                 </View>
-                <Text style={styles.previewBody}>{description}</Text>
-                <TouchableOpacity
-                  onPress={() => setPreviewMode(false)}
-                  style={styles.secondaryBtn}
-                >
-                  <Text style={styles.secondaryBtnText}>Back to Edit</Text>
-                </TouchableOpacity>
+                {description ? <Text style={styles.previewBody}>{description}</Text> : null}
               </View>
-            ) : (
+            ) : null}
+
+            {/* STEP 2: BASIC INFO & PHOTO */}
+            {wizardStep === 2 ? (
               <>
+                {selectedCategory === 'Professional / Normal Portfolio Profile' && (
+                  <View style={{ marginBottom: 8 }}>
+                    <Text style={styles.label}>Username (optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={username}
+                      onChangeText={setUsername}
+                      placeholder="e.g. aravinth_upm"
+                      placeholderTextColor={COLORS.textMuted}
+                      autoCapitalize="none"
+                    />
+                  </View>
+                )}
                 {/* Avatar Upload */}
                 <View style={styles.avatarRow}>
                   <CircularLogoPicker
@@ -996,7 +1140,12 @@ const CareerHubCreateProfileModalInner: React.FC<
                   placeholder="Enter name"
                   placeholderTextColor={COLORS.textMuted}
                 />
+              </>
+            ) : null}
 
+            {/* STEP 3: CATEGORY DETAILS, SKILLS & EXPERIENCE */}
+            {wizardStep === 3 ? (
+              <>
                 {/* 1. IT PROFESSIONALS */}
                 {selectedCategory === 'IT Professionals' && (
                   <>
@@ -2149,6 +2298,124 @@ const CareerHubCreateProfileModalInner: React.FC<
                   </>
                 )}
 
+                {/* 13B. FAMILY */}
+                {selectedCategory === 'Family' && (
+                  <>
+                    <Text style={styles.label}>Family Head / Primary Contact Name</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={familyHeadName}
+                      onChangeText={setFamilyHeadName}
+                      placeholder="e.g. Rajesh Kumar"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Family Members Count</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={familyMembersCount}
+                      onChangeText={setFamilyMembersCount}
+                      placeholder="e.g. 4 Members"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Our Family Story</Text>
+                    <TextInput
+                      style={[styles.input, { minHeight: 90, textAlignVertical: 'top' }]}
+                      value={familyStory}
+                      onChangeText={setFamilyStory}
+                      placeholder="Write your family story, values, and journey together..."
+                      placeholderTextColor={COLORS.textMuted}
+                      multiline
+                    />
+                    <PortfolioMemoriesEditor
+                      memories={memories}
+                      onChange={setMemories}
+                      accessToken={accessToken}
+                    />
+                  </>
+                )}
+
+                {/* 13C. FITNESS PERSONS */}
+                {selectedCategory === 'Fitness Persons' && (
+                  <>
+                    <Text style={styles.label}>Fitness Role / Specialty *</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={fitnessSpecialty}
+                      onChangeText={setFitnessSpecialty}
+                      placeholder="e.g. Personal Trainer, Gym Coach, Bodybuilder, Yoga Coach"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Gym / Studio Name (Optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={gymStudioName}
+                      onChangeText={setGymStudioName}
+                      placeholder="e.g. Iron Fitness Studio"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Certifications</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={fitnessCertifications}
+                      onChangeText={setFitnessCertifications}
+                      placeholder="e.g. ACE Certified, Sports Nutrition Diploma"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Training Focus &amp; Achievements</Text>
+                    <TextInput
+                      style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
+                      value={fitnessFocus}
+                      onChangeText={setFitnessFocus}
+                      placeholder="e.g. Strength training, fat loss transformation, competition prep..."
+                      placeholderTextColor={COLORS.textMuted}
+                      multiline
+                    />
+                    <PortfolioMemoriesEditor
+                      memories={memories}
+                      onChange={setMemories}
+                      accessToken={accessToken}
+                    />
+                  </>
+                )}
+
+                {/* 13D. LAWYER */}
+                {selectedCategory === 'Lawyer' && (
+                  <>
+                    <Text style={styles.label}>Bar Council Enrollment Number</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={barCouncilId}
+                      onChangeText={setBarCouncilId}
+                      placeholder="e.g. TN/1234/2018"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Practice Areas *</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={practiceAreas}
+                      onChangeText={setPracticeAreas}
+                      placeholder="e.g. Civil, Criminal, Family, Property & Corporate Law"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Court / Practice Location</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={courtName}
+                      onChangeText={setCourtName}
+                      placeholder="e.g. Udumalpet Sub Court / Tiruppur District Court"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                    <Text style={styles.label}>Consultation Details / Timings</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={consultationDetails}
+                      onChangeText={setConsultationDetails}
+                      placeholder="e.g. Mon–Sat, 10:00 AM – 6:00 PM"
+                      placeholderTextColor={COLORS.textMuted}
+                    />
+                  </>
+                )}
+
                 {/* 14. COMPANIES */}
                 {selectedCategory === 'Companies' && (
                   <>
@@ -2282,9 +2549,14 @@ const CareerHubCreateProfileModalInner: React.FC<
                     />
                   </>
                 )}
+              </>
+            ) : null}
 
-                {/* All Tamil Nadu Location Coverage */}
-                <Text style={styles.label}>District (All Tamil Nadu) *</Text>
+            {/* STEP 4: LOCATION & CONTACT INFORMATION */}
+            {wizardStep === 4 ? (
+              <>
+                {/* 4 Launch Locations */}
+                <Text style={styles.label}>Location (Udumalai, Palani, Pollachi, Madathukulam) *</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>
                   {TN_DISTRICTS_ONLY.map((d) => {
                     const active = district === d;
@@ -2375,9 +2647,9 @@ const CareerHubCreateProfileModalInner: React.FC<
                   placeholderTextColor={COLORS.textMuted}
                 />
               </>
-            )}
+            ) : null}
 
-            {!editingProfile ? (
+            {wizardStep === 5 && !editingProfile ? (
               <View
                 style={{
                   backgroundColor: '#FFF7ED',
@@ -2410,32 +2682,96 @@ const CareerHubCreateProfileModalInner: React.FC<
             {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
             <View style={styles.footerActions}>
-              {!previewMode && (
+              {wizardStep > 1 ? (
                 <TouchableOpacity
-                  onPress={() => setPreviewMode(true)}
+                  onPress={() => {
+                    setErrorMsg('');
+                    setWizardStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4 | 5) : s));
+                  }}
                   style={styles.previewBtn}
                 >
-                  <Eye size={15} color={COLORS.primary} />
-                  <Text style={styles.previewBtnText}>Preview</Text>
+                  <Text style={styles.previewBtnText}>Back</Text>
+                </TouchableOpacity>
+              ) : null}
+
+              {wizardStep < 5 ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    setErrorMsg('');
+                    if (
+                      wizardStep === 2 &&
+                      !(selectedCategory === 'Couples' && partner1Name.trim() && partner2Name.trim()) &&
+                      !fullName.trim()
+                    ) {
+                      setErrorMsg('Please enter a name before continuing.');
+                      return;
+                    }
+                    if (
+                      wizardStep === 4 &&
+                      contactNumber.replace(/[^\d]/g, '').length < 8
+                    ) {
+                      setErrorMsg('Please enter a valid contact number (at least 8 digits).');
+                      return;
+                    }
+                    setWizardStep((s) => (s < 5 ? ((s + 1) as 1 | 2 | 3 | 4 | 5) : s));
+                  }}
+                  style={[styles.submitBtn, { flex: 1 }]}
+                >
+                  <Text style={styles.submitBtnText}>Next</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  onPress={handleSubmit}
+                  disabled={saving}
+                  style={[styles.submitBtn, { flex: 1 }]}
+                >
+                  {saving ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.submitBtnText}>
+                      {editingProfile ? 'Update Profile' : 'Publish Profile'}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               )}
-              <TouchableOpacity
-                onPress={handleSubmit}
-                disabled={saving}
-                style={[styles.submitBtn, { flex: 1 }]}
-              >
-                {saving ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.submitBtnText}>
-                    {editingProfile ? 'Update Profile' : 'Publish Profile'}
-                  </Text>
-                )}
-              </TouchableOpacity>
             </View>
           </ScrollView>
         </View>
       </View>
+
+      <CategoryPaymentModal
+        visible={payOpen}
+        allowRankingOption
+        pricingKey={resolvePortfolioPricing(selectedCategory, resolveSubProfileType()).pricingKey}
+        targetType="portfolio_profile"
+        targetId={draftProfile?.id}
+        fallbackLabel={resolvePortfolioPricing(selectedCategory, resolveSubProfileType()).label}
+        fallbackPriceInr={resolvePortfolioPricing(selectedCategory, resolveSubProfileType()).priceInr}
+        accessToken={accessToken}
+        onClose={() => {
+          setPayOpen(false);
+          if (draftProfile) {
+            onSaved(draftProfile);
+            notifyModal({
+              kind: 'info',
+              title: 'Draft Saved',
+              message: 'Your profile was saved as a draft. You can complete payment anytime from Manage Accounts.',
+            });
+          }
+        }}
+        onSuccess={() => {
+          setPayOpen(false);
+          if (draftProfile) {
+            onSaved({ ...draftProfile, publicationStatus: 'PUBLISHED' });
+          }
+          onClose();
+          notifyModal({
+            kind: 'success',
+            title: 'Profile Published',
+            message: 'Payment verified! Your Career Hub profile is now live.',
+          });
+        }}
+      />
     </Modal>
   );
 };
@@ -2443,15 +2779,13 @@ const CareerHubCreateProfileModalInner: React.FC<
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    backgroundColor: '#FFFFFF',
   },
   sheet: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
     padding: 18,
-    maxHeight: '92%',
+    paddingTop: 22,
   },
   header: {
     flexDirection: 'row',

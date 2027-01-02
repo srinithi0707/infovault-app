@@ -25,6 +25,10 @@ import {
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LikesProvider } from './src/context/LikesContext';
 import {
+  LocationBrandingProvider,
+  useLocationBranding,
+} from './src/context/LocationBrandingContext';
+import {
   ModalNotificationKind,
   NotificationModalProvider,
   notifyModal,
@@ -72,6 +76,20 @@ import { ClubCategoryScreen } from './src/screens/ClubCategoryScreen';
 import { ClubCreateEditScreen } from './src/screens/ClubCreateEditScreen';
 import { ClubDetailScreen } from './src/screens/ClubDetailScreen';
 import { ClubsMainScreen } from './src/screens/ClubsMainScreen';
+import { EducationMainScreen } from './src/screens/EducationMainScreen';
+import { EducationCreateEditScreen } from './src/screens/EducationCreateEditScreen';
+import { EducationDetailScreen } from './src/screens/EducationDetailScreen';
+import { AccommodationMainScreen } from './src/screens/AccommodationMainScreen';
+import { AccommodationCreateEditScreen } from './src/screens/AccommodationCreateEditScreen';
+import { AccommodationDetailScreen } from './src/screens/AccommodationDetailScreen';
+import { EventsMainScreen } from './src/screens/EventsMainScreen';
+import { EventCreateEditScreen } from './src/screens/EventCreateEditScreen';
+import { EventDetailScreen } from './src/screens/EventDetailScreen';
+import { RealEstateMainScreen } from './src/screens/RealEstateMainScreen';
+import { RealEstateCreateEditScreen } from './src/screens/RealEstateCreateEditScreen';
+import { RealEstateDetailScreen } from './src/screens/RealEstateDetailScreen';
+import type { EducationInstitutionTypeKey } from './src/data/educationCategoriesConfig';
+import type { EventGroupKey } from './src/data/eventsCategoriesConfig';
 import { CreateCategoryScreen } from './src/screens/CreateCategoryScreen';
 import { CreateProfileWizardScreen } from './src/screens/CreateProfileWizardScreen';
 import { EBadgeDetailsScreen } from './src/screens/EBadgeDetailsScreen';
@@ -103,10 +121,12 @@ import { ShopBusinessViewScreen } from './src/screens/ShopBusinessViewScreen';
 import { ShopCreateEditScreen } from './src/screens/ShopCreateEditScreen';
 import { SubcategoryDirectoryScreen } from './src/screens/SubcategoryDirectoryScreen';
 import { TouristPlacesScreen } from './src/screens/TouristPlacesScreen';
+import { TouristTravelsScreen } from './src/screens/TouristTravelsScreen';
 import { TrainScheduleCreateScreen } from './src/screens/TrainScheduleCreateScreen';
 import { TrainTimingsScreen } from './src/screens/TrainTimingsScreen';
 import { TransportCreateEditScreen } from './src/screens/TransportCreateEditScreen';
 import { TransportDetailViewScreen } from './src/screens/TransportDetailViewScreen';
+import { UpcomingFeaturesScreen } from './src/screens/UpcomingFeaturesScreen';
 import { VipMembersScreen } from './src/screens/VipMembersScreen';
 import { getLocalItem, setLocalItem } from './src/services/localStorageService';
 import { COLORS } from './src/theme/theme';
@@ -153,21 +173,7 @@ function StoreMateRoot() {
   const [routeStack, setRouteStack] = useState<ScreenRoute[]>([
     { name: 'tabs', tab: 'home' },
   ]);
-  const [selectedDistrict, setSelectedDistrictState] =
-    useState<string>(ALL_DISTRICTS_OPTION);
-
-  useEffect(() => {
-    AsyncStorage.getItem('storemate_selected_district_v1')
-      .then((saved) => {
-        if (saved) setSelectedDistrictState(saved);
-      })
-      .catch(() => {});
-  }, []);
-
-  const setSelectedDistrict = useCallback((district: string) => {
-    setSelectedDistrictState(district);
-    AsyncStorage.setItem('storemate_selected_district_v1', district).catch(() => {});
-  }, []);
+  const { selectedDistrict, setSelectedDistrict } = useLocationBranding();
   const [payments, setPayments] =
     useState<PaymentTransaction[]>(INITIAL_PAYMENTS);
   const [tickets, setTickets] = useState<SupportTicket[]>(
@@ -476,6 +482,16 @@ function StoreMateRoot() {
           onSelectTouristDistrict={(district) =>
             pushRoute({ name: 'touristPlaces', district })
           }
+          onOpenTouristPlaces={() =>
+            pushRoute({
+              name: 'touristPlaces',
+              district:
+                selectedDistrict && selectedDistrict !== ALL_DISTRICTS_OPTION
+                  ? selectedDistrict
+                  : 'All',
+            })
+          }
+          onOpenTouristTravels={() => pushRoute({ name: 'touristTravels' })}
         />
       );
     }
@@ -485,6 +501,19 @@ function StoreMateRoot() {
         <TouristPlacesScreen
           district={currentRoute.district}
           onBack={popRoute}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'touristTravels') {
+      return (
+        <TouristTravelsScreen
+          initialDistrict={selectedDistrict}
+          onBack={popRoute}
+          onCreateProfile={() => pushRoute({ name: 'transportCreateEdit' })}
+          onSelectProfile={(profileId) =>
+            pushRoute({ name: 'transportDetailView', profileId })
+          }
         />
       );
     }
@@ -545,6 +574,179 @@ function StoreMateRoot() {
         <ClubDetailScreen
           clubId={currentRoute.clubId}
           onBack={popRoute}
+          onEditClub={(clubId) => pushRoute({ name: 'clubCreateEdit', clubId })}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'educationMain') {
+      return (
+        <EducationMainScreen
+          selectedDistrict={selectedDistrict}
+          onSelectDistrict={setSelectedDistrict}
+          onBack={popRoute}
+          onCreateInstitution={(institutionId, initialTypeKey) =>
+            pushRoute({ name: 'educationCreateEdit', institutionId, initialTypeKey })
+          }
+          onSelectInstitution={(institutionId) =>
+            pushRoute({ name: 'educationDetail', institutionId })
+          }
+          onRequireAuth={() => switchTab('settings')}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'educationCreateEdit') {
+      return (
+        <EducationCreateEditScreen
+          editingId={currentRoute.institutionId}
+          initialTypeKey={currentRoute.initialTypeKey as EducationInstitutionTypeKey | undefined}
+          onBack={popRoute}
+          onCompleted={(inst) => {
+            showToast('success', 'Institution Saved', inst.institutionName);
+            popRoute();
+          }}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'educationDetail') {
+      return (
+        <EducationDetailScreen
+          institutionId={currentRoute.institutionId}
+          onBack={popRoute}
+          onEdit={(institutionId) =>
+            pushRoute({ name: 'educationCreateEdit', institutionId })
+          }
+        />
+      );
+    }
+
+    if (currentRoute.name === 'accommodationMain') {
+      return (
+        <AccommodationMainScreen
+          selectedDistrict={selectedDistrict}
+          onSelectDistrict={setSelectedDistrict}
+          onBack={popRoute}
+          onCreateProperty={(propertyId, initialSubcategory) =>
+            pushRoute({ name: 'accommodationCreateEdit', propertyId, initialSubcategory })
+          }
+          onSelectProperty={(propertyId) =>
+            pushRoute({ name: 'accommodationDetail', propertyId })
+          }
+          onRequireAuth={() => switchTab('settings')}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'accommodationCreateEdit') {
+      return (
+        <AccommodationCreateEditScreen
+          editingId={currentRoute.propertyId}
+          initialSubcategory={currentRoute.initialSubcategory}
+          onBack={popRoute}
+          onCompleted={(prop) => {
+            showToast('success', 'Property Saved', prop.propertyName);
+            popRoute();
+          }}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'accommodationDetail') {
+      return (
+        <AccommodationDetailScreen
+          propertyId={currentRoute.propertyId}
+          onBack={popRoute}
+          onEdit={(propertyId) =>
+            pushRoute({ name: 'accommodationCreateEdit', propertyId })
+          }
+        />
+      );
+    }
+
+    if (currentRoute.name === 'eventsMain') {
+      return (
+        <EventsMainScreen
+          selectedDistrict={selectedDistrict}
+          onSelectDistrict={setSelectedDistrict}
+          onBack={popRoute}
+          onCreateProvider={(providerId, initialGroupKey) =>
+            pushRoute({ name: 'eventCreateEdit', providerId, initialGroupKey })
+          }
+          onSelectProvider={(providerId) =>
+            pushRoute({ name: 'eventDetail', providerId })
+          }
+          onRequireAuth={() => switchTab('settings')}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'eventCreateEdit') {
+      return (
+        <EventCreateEditScreen
+          editingId={currentRoute.providerId}
+          initialGroupKey={currentRoute.initialGroupKey as EventGroupKey | undefined}
+          onBack={popRoute}
+          onCompleted={(p) => {
+            showToast('success', 'Event Service Saved', p.providerName);
+            popRoute();
+          }}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'eventDetail') {
+      return (
+        <EventDetailScreen
+          providerId={currentRoute.providerId}
+          onBack={popRoute}
+          onEdit={(providerId) =>
+            pushRoute({ name: 'eventCreateEdit', providerId })
+          }
+        />
+      );
+    }
+
+    if (currentRoute.name === 'realEstateMain') {
+      return (
+        <RealEstateMainScreen
+          selectedDistrict={selectedDistrict}
+          onSelectDistrict={setSelectedDistrict}
+          onBack={popRoute}
+          onCreateBusiness={(businessId, initialSection) =>
+            pushRoute({ name: 'realEstateCreateEdit', businessId, initialSection })
+          }
+          onSelectBusiness={(businessId) =>
+            pushRoute({ name: 'realEstateDetail', businessId })
+          }
+          onRequireAuth={() => switchTab('settings')}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'realEstateCreateEdit') {
+      return (
+        <RealEstateCreateEditScreen
+          editingId={currentRoute.businessId}
+          initialSection={currentRoute.initialSection}
+          onBack={popRoute}
+          onCompleted={(b) => {
+            showToast('success', 'Listing Saved', b.companyName);
+            popRoute();
+          }}
+        />
+      );
+    }
+
+    if (currentRoute.name === 'realEstateDetail') {
+      return (
+        <RealEstateDetailScreen
+          businessId={currentRoute.businessId}
+          onBack={popRoute}
+          onEdit={(businessId) =>
+            pushRoute({ name: 'realEstateCreateEdit', businessId })
+          }
         />
       );
     }
@@ -579,7 +781,6 @@ function StoreMateRoot() {
           onSelectEmergencyProvider={(providerId) =>
             pushRoute({ name: 'emergencyDetail', providerId })
           }
-          onOpenAccountHistory={() => pushRoute({ name: 'accountHistory' })}
           onOpenPaymentHistory={() => pushRoute({ name: 'paymentHistory' })}
           onOpenManageAccounts={() => pushRoute({ name: 'manageAccounts' })}
           onSubmitSupport={(subject, description) => {
@@ -620,6 +821,10 @@ function StoreMateRoot() {
 
     if (currentRoute.name === 'accountHistory') {
       return <AccountHistoryScreen onBack={popRoute} />;
+    }
+
+    if (currentRoute.name === 'upcomingFeatures') {
+      return <UpcomingFeaturesScreen language={language} onBack={popRoute} />;
     }
 
     if (currentRoute.name === 'paymentHistory') {
@@ -943,9 +1148,17 @@ function StoreMateRoot() {
             onSelectMainCategory={(mainCategoryId) =>
               mainCategoryId === 'clubs'
                 ? pushRoute({ name: 'clubsMain' })
-                : mainCategoryId === 'government'
-                  ? pushRoute({ name: 'government' })
-                  : pushRoute({ name: 'subcategoryDirectory', mainCategoryId })
+                : mainCategoryId === 'education'
+                  ? pushRoute({ name: 'educationMain' })
+                  : mainCategoryId === 'rooms'
+                    ? pushRoute({ name: 'accommodationMain' })
+                    : mainCategoryId === 'events'
+                      ? pushRoute({ name: 'eventsMain' })
+                      : mainCategoryId === 'real_estate'
+                        ? pushRoute({ name: 'realEstateMain' })
+                        : mainCategoryId === 'government'
+                      ? pushRoute({ name: 'government' })
+                      : pushRoute({ name: 'subcategoryDirectory', mainCategoryId })
             }
             onSelectCategory={(categoryId, subcategoryName) =>
               pushRoute({ name: 'category', categoryId, subcategoryName })
@@ -1019,7 +1232,6 @@ function StoreMateRoot() {
             onSelectEmergencyProvider={(providerId) =>
               pushRoute({ name: 'emergencyDetail', providerId })
             }
-            onOpenAccountHistory={() => pushRoute({ name: 'accountHistory' })}
             onOpenPaymentHistory={() => pushRoute({ name: 'paymentHistory' })}
             onOpenManageAccounts={() => pushRoute({ name: 'manageAccounts' })}
             onSubmitSupport={(subject, description) => {
@@ -1051,12 +1263,28 @@ function StoreMateRoot() {
           switchTab('emergency');
         } else if (categoryId === 'clubs') {
           pushRoute({ name: 'clubsMain' });
+        } else if (categoryId === 'education') {
+          pushRoute({ name: 'educationMain' });
+        } else if (categoryId === 'rooms') {
+          pushRoute({ name: 'accommodationMain' });
+        } else if (categoryId === 'events') {
+          pushRoute({ name: 'eventsMain' });
+        } else if (categoryId === 'real_estate') {
+          pushRoute({ name: 'realEstateMain' });
         } else if (categoryId === 'government') {
           pushRoute({ name: 'government' });
         } else if (categoryId === 'career') {
           switchTab('career');
         } else if (categoryId === 'transport') {
           pushRoute({ name: 'subcategoryDirectory', mainCategoryId: 'services' });
+        } else if (categoryId === 'tourist') {
+          pushRoute({
+            name: 'touristPlaces',
+            district:
+              selectedDistrict && selectedDistrict !== ALL_DISTRICTS_OPTION
+                ? selectedDistrict
+                : 'All',
+          });
         } else {
           pushRoute({ name: 'subcategoryDirectory', mainCategoryId: categoryId });
         }
@@ -1066,14 +1294,28 @@ function StoreMateRoot() {
           switchTab('emergency');
         } else if (categoryId === 'clubs') {
           pushRoute({ name: 'clubsMain' });
+        } else if (categoryId === 'education') {
+          pushRoute({ name: 'educationMain' });
+        } else if (categoryId === 'rooms') {
+          pushRoute({ name: 'accommodationMain' });
+        } else if (categoryId === 'events') {
+          pushRoute({ name: 'eventsMain' });
+        } else if (categoryId === 'real_estate') {
+          pushRoute({ name: 'realEstateMain' });
         } else if (categoryId === 'government') {
           pushRoute({ name: 'government' });
         } else if (categoryId === 'career') {
           switchTab('career');
         } else if (categoryId === 'transport') {
-          pushRoute({ name: 'subcategoryDirectory', mainCategoryId: 'services' });
+          pushRoute({ name: 'touristTravels' });
         } else if (categoryId === 'tourist' && subcategoryName === 'Tourist Places') {
-          pushRoute({ name: 'subcategoryDirectory', mainCategoryId: 'tourist' });
+          pushRoute({
+            name: 'touristPlaces',
+            district:
+              selectedDistrict && selectedDistrict !== ALL_DISTRICTS_OPTION
+                ? selectedDistrict
+                : 'All',
+          });
         } else {
           pushRoute({ name: 'category', categoryId, subcategoryName });
         }
@@ -1225,7 +1467,9 @@ export default function App() {
             <LikesProvider>
               <EliteModeProvider>
                 <DataCacheProvider>
-                  <StoreMateRoot />
+                  <LocationBrandingProvider>
+                    <StoreMateRoot />
+                  </LocationBrandingProvider>
                 </DataCacheProvider>
               </EliteModeProvider>
             </LikesProvider>

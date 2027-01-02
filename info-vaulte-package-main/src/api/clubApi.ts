@@ -1,4 +1,10 @@
 import { API_BASE_URL as API_BASE } from '../config/api';
+import {
+  CLUB_TYPE_NAMES_47,
+  ClubAchievementItem,
+  ClubActivityItem,
+  ClubDynamicFieldDef,
+} from '../data/clubTypesConfig';
 
 export type ClubRegistrationStatus =
   | 'DRAFT'
@@ -15,10 +21,12 @@ export interface ClubTypeDTO {
   name: string;
   normalizedName: string;
   icon: string;
+  groupLabel?: string;
   approvalStatus: string;
   isVisible: number;
   isActive: number;
   clubCount?: number;
+  dynamicFields?: ClubDynamicFieldDef[];
 }
 
 export interface ClubDTO {
@@ -26,17 +34,22 @@ export interface ClubDTO {
   ownerUserId: string;
   clubName: string;
   logo: string | null;
+  coverImage?: string | null;
   clubTypeId: string | null;
   clubTypeName: string;
   clubTypeIcon: string;
   requestedClubType: string;
   description: string;
   district: string;
+  town?: string;
   city: string;
+  state?: string;
+  pinCode?: string;
   locality: string;
   address: string;
   contactPerson: string;
   phone: string;
+  whatsapp?: string;
   email: string;
   website: string;
   socialLinks: {
@@ -45,11 +58,19 @@ export interface ClubDTO {
     youtube?: string;
     linkedin?: string;
     x?: string;
+    other?: string;
   };
   activities: string;
   membershipInfo: string;
   establishedYear: string;
   media: string[];
+  commonInformation?: Record<string, unknown>;
+  typeSpecificInformation?: Record<string, string>;
+  leadership?: Record<string, string>;
+  meetingInformation?: Record<string, string>;
+  achievements?: ClubAchievementItem[];
+  activitiesList?: ClubActivityItem[];
+  contactInformation?: Record<string, string>;
   registrationStatus: ClubRegistrationStatus;
   paymentStatus: ClubPaymentStatus;
   razorpayOrderId: string | null;
@@ -68,20 +89,7 @@ export interface ClubPricingDTO {
   validityDays: number;
 }
 
-export const SUGGESTED_CLUB_TYPES = [
-  'Sports Club',
-  'Rotaract Club',
-  'Rotary Club',
-  'Youth Club',
-  'Cultural Club',
-  'Social Service Club',
-  'Music Club',
-  'Dance Club',
-  'Hobby Club',
-  'Educational Club',
-  'Professional Association',
-  'Other',
-] as const;
+export const SUGGESTED_CLUB_TYPES = CLUB_TYPE_NAMES_47;
 
 async function clubRequest<T>(
   path: string,
@@ -144,14 +152,20 @@ export function fetchMyClubs(token: string) {
 export interface CreateClubPayload {
   clubName: string;
   logo?: string | null;
+  coverImage?: string | null;
   requestedClubType: string;
+  clubType?: string;
   description: string;
   district: string;
+  town?: string;
   city: string;
+  state?: string;
+  pinCode?: string;
   locality?: string;
   address: string;
   contactPerson: string;
   phone: string;
+  whatsapp?: string;
   email: string;
   website?: string;
   socialLinks?: ClubDTO['socialLinks'];
@@ -159,6 +173,13 @@ export interface CreateClubPayload {
   membershipInfo?: string;
   establishedYear?: string;
   media?: string[];
+  commonInformation?: Record<string, unknown>;
+  typeSpecificInformation?: Record<string, string>;
+  leadership?: Record<string, string>;
+  meetingInformation?: Record<string, string>;
+  achievements?: ClubAchievementItem[];
+  activitiesList?: ClubActivityItem[];
+  contactInformation?: Record<string, string>;
 }
 
 export function createClub(payload: CreateClubPayload, token: string) {

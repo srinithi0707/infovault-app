@@ -54,10 +54,21 @@ import {
 } from '../services/categoryCacheService';
 import { invalidateMyAccountsCache } from '../services/accountsCacheService';
 import { CategoryIconBadge } from '../components/CategoryIconBadge';
+import { CareerHubCreateProfileModal } from '../components/CareerHubCreateProfileModal';
 import { CategoryPaymentModal } from '../components/CategoryPaymentModal';
 import { CircularLogoPicker } from '../components/CircularLogoPicker';
 import { DynamicFormRenderer } from '../components/DynamicFormRenderer';
-import { DraftProductItem, ProductsDisplay } from '../components/ProductsEditorSection';
+import { SearchableCategoryDropdown } from '../components/SearchableCategoryDropdown';
+import {
+  SERVICE_CATEGORIES_57,
+  SHOP_CATEGORIES_45,
+  TRAVEL_TRANSPORT_CATEGORIES_40,
+} from '../data/businessCategoriesData';
+import {
+  DraftProductItem,
+  isTaxiOrTransportCategory,
+  ProductsDisplay,
+} from '../components/ProductsEditorSection';
 import { ProfileProjectItem, ProjectsDisplay } from '../components/ProjectsSection';
 import { sanitizeSocialLinks, SocialLinksDisplay } from '../components/SocialLinksSection';
 import { useAuth } from '../context/AuthContext';
@@ -125,7 +136,7 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
   const [formDef, setFormDef] = useState<DynamicFormDefinitionDTO | null>(null);
   const [loadingForm, setLoadingForm] = useState(false);
   const [values, setValues] = useState<Record<string, unknown>>({
-    district: profileType === 'business' ? 'Palani' : 'Coimbatore',
+    district: profileType === 'business' ? 'Palani' : 'Udumalpet',
     contactNumber: user?.phoneNumber || '',
     whatsappNumber: user?.phoneNumber || '',
   });
@@ -144,6 +155,9 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
   const [createdProfileId, setCreatedProfileId] = useState<string | null>(null);
   const [hasLifetimeAccess, setHasLifetimeAccess] = useState(false);
   const [publishingFree, setPublishingFree] = useState(false);
+  const [portfolioModalOpen, setPortfolioModalOpen] = useState(
+    initialProfileType === 'professional' || initialProfileType === 'student'
+  );
 
   useEffect(() => {
     let active = true;
@@ -254,6 +268,10 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
     setSelectedSubcategory(null);
     setCatSearch('');
     setSubSearch('');
+    if (type === 'professional' || type === 'student') {
+      setPortfolioModalOpen(true);
+      return;
+    }
     if (type === 'emergency') {
       if (onOpenEmergencyForm) {
         onOpenEmergencyForm();
@@ -573,9 +591,15 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
         },
         accessToken
       );
-      const draftProds = Array.isArray(values.products)
-        ? (values.products as DraftProductItem[])
-        : [];
+      const isTransportOrTaxi = isTaxiOrTransportCategory(
+        selectedCategory?.name,
+        selectedSubcategory?.name,
+        String(values.businessCategory || '')
+      );
+      const draftProds =
+        !isTransportOrTaxi && Array.isArray(values.products)
+          ? (values.products as DraftProductItem[])
+          : [];
       for (const prod of draftProds.slice(0, 5)) {
         const parsedPrice = Number(prod.priceInr);
         if (prod.name.trim() && Number.isFinite(parsedPrice) && parsedPrice >= 0) {
@@ -773,7 +797,7 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
           <View style={styles.stepSection}>
             <Text style={styles.stepHeading}>Choose Profile Type</Text>
             <Text style={styles.stepDesc}>
-              Create unlimited Business, Portfolio, and Emergency profiles on InfoVault.
+              Create unlimited Business, Portfolio, and Emergency profiles on UPM App.
             </Text>
 
             <TouchableOpacity
@@ -900,56 +924,58 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
         ) : null}
 
         {/* STEP 3: SUBCATEGORY */}
-        {step === 'subcategory' && selectedCategory ? (
-          <View style={styles.stepSection}>
-            <Text style={styles.stepHeading}>
-              Select {selectedCategory.name} Subcategory
-            </Text>
-            <View style={styles.catSearchRow}>
-              <Search size={16} color="#9CA3AF" />
-              <TextInput
-                style={styles.catSearchInput}
-                value={subSearch}
-                onChangeText={setSubSearch}
-                placeholder={`Search ${selectedCategory.name} subcategories...`}
-                placeholderTextColor="#9CA3AF"
+        {step === 'subcategory' && selectedCategory ? (() => {
+          const catLower = `${selectedCategory.key} ${selectedCategory.name}`.toLowerCase();
+          const canonicalNames = catLower.includes('shop')
+            ? SHOP_CATEGORIES_45
+            : catLower.includes('transport') || catLower.includes('travel')
+              ? TRAVEL_TRANSPORT_CATEGORIES_40
+              : catLower.includes('service')
+                ? SERVICE_CATEGORIES_57
+                : (selectedCategory.subcategories || []).map((s) => s.name);
+          const backendSubs = selectedCategory.subcategories || [];
+          const mergedOptions = Array.from(
+            new Set([
+              ...canonicalNames,
+              ...(catLower.includes('shop') ||
+              catLower.includes('service') ||
+              catLower.includes('transport') ||
+              catLower.includes('travel')
+                ? []
+                : backendSubs.map((s) => s.name)),
+            ])
+          );
+          return (
+            <View style={styles.stepSection}>
+              <Text style={styles.stepHeading}>
+                Select {selectedCategory.name} Category
+              </Text>
+              <SearchableCategoryDropdown
+                label={`${selectedCategory.name} Category (${mergedOptions.length}) *`}
+                placeholder={`Tap to search & select ${selectedCategory.name.toLowerCase()} category...`}
+                modalTitle={`Select ${selectedCategory.name} Category`}
+                options={mergedOptions}
+                value={selectedSubcategory?.name || null}
+                onSelect={(chosenName) => {
+                  const matched = backendSubs.find(
+                    (s) => s.name.toLowerCase() === chosenName.toLowerCase()
+                  );
+                  const subObj: DynamicSubcategoryDTO = matched || {
+                    id: chosenName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                    categoryId: selectedCategory.id,
+                    key: chosenName.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+                    name: chosenName,
+                    description: null,
+                    sortOrder: 0,
+                    isCustom: false,
+                    approvalStatus: 'approved',
+                  };
+                  handleSelectSubcategory(subObj);
+                }}
               />
-              {subSearch ? (
-                <TouchableOpacity onPress={() => setSubSearch('')}>
-                  <X size={16} color="#9CA3AF" />
-                </TouchableOpacity>
-              ) : null}
             </View>
-            <View style={styles.subGrid}>
-              {(selectedCategory.subcategories || [])
-                .filter((sub) => {
-                  const q = subSearch.trim().toLowerCase();
-                  return !q || sub.name.toLowerCase().includes(q);
-                })
-                .map((sub) => (
-                  <TouchableOpacity
-                    key={sub.id}
-                    style={styles.subChipCard}
-                    onPress={() => handleSelectSubcategory(sub)}
-                    activeOpacity={0.8}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                      <CategoryIconBadge
-                        name={sub.name}
-                        categoryKey={sub.key}
-                        size={17}
-                        boxSize={34}
-                      />
-                      <Text style={[styles.subChipTitle, { flex: 1 }]} numberOfLines={2}>
-                        {sub.name}
-                      </Text>
-                    </View>
-                    <ChevronRight size={16} color={COLORS.primary} />
-                  </TouchableOpacity>
-                ))}
-            </View>
-          </View>
-        ) : null}
+          );
+        })() : null}
 
         {/* STEP 4: DYNAMIC FORM */}
         {step === 'form' ? (
@@ -1083,6 +1109,12 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
                     accessToken={accessToken}
                     uploadFolder={
                       profileType === 'business' ? 'business-profiles' : 'portfolio-profiles'
+                    }
+                    hideProducts={
+                      profileType === 'business' &&
+                      !String(selectedCategory?.key || selectedCategory?.name || '')
+                        .toLowerCase()
+                        .includes('shop')
                     }
                     onError={setError}
                   />
@@ -1239,24 +1271,6 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
               disabled={publishingFree}
               onPress={async () => {
                 setError('');
-                if (hasLifetimeAccess) {
-                  setPublishingFree(true);
-                  try {
-                    const id = createdProfileId || (await persistProfile('PUBLISHED'));
-                    onPublished({
-                      profileType,
-                      profileId: id,
-                      category: selectedCategory?.key || 'services',
-                    });
-                  } catch (err) {
-                    setError(
-                      err instanceof Error ? err.message : 'Unable to publish profile.'
-                    );
-                  } finally {
-                    setPublishingFree(false);
-                  }
-                  return;
-                }
                 if (profileType === 'emergency') {
                   try {
                     const id = emergencyTargetId || (await persistProfile('PENDING'));
@@ -1285,11 +1299,9 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
                 <Text style={styles.primaryBtnText}>
-                  {hasLifetimeAccess
-                    ? 'Publish Profile (Lifetime Access)'
-                    : profileType === 'emergency'
-                      ? 'Publish Emergency Profile'
-                      : 'Publish Profile'}
+                  {profileType === 'emergency'
+                    ? 'Proceed to Payment & Publish'
+                    : 'Proceed to Payment & Publish'}
                 </Text>
               )}
             </TouchableOpacity>
@@ -1432,6 +1444,25 @@ export const CreateProfileWizardScreen: React.FC<CreateProfileWizardScreenProps>
             profileType: 'emergency',
             profileId: emergencyTargetId || createdProfileId || '',
             category: 'emergency',
+          });
+        }}
+      />
+      <CareerHubCreateProfileModal
+        visible={portfolioModalOpen}
+        accessToken={accessToken}
+        defaultPhone={user?.phoneNumber || ''}
+        onClose={() => {
+          setPortfolioModalOpen(false);
+          if (initialProfileType === 'professional' || initialProfileType === 'student') {
+            onBack();
+          }
+        }}
+        onSaved={(profile) => {
+          setPortfolioModalOpen(false);
+          onPublished({
+            profileType: 'professional',
+            profileId: profile.id,
+            category: profile.category,
           });
         }}
       />

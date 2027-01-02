@@ -11,7 +11,6 @@ import {
 import {
   BadgeCheck,
   MapPin,
-  MessageCircle,
   Navigation,
   Phone,
   ShieldAlert,
@@ -21,6 +20,7 @@ import {
   NearbyProviderResult,
 } from '../services/nearbyService';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
+import { WhatsAppWhiteIcon } from './BrandSocialIcons';
 import { FacebookIcon, InstagramIcon } from './SocialIcons';
 
 interface NearbyProviderCardProps {
@@ -220,7 +220,7 @@ export const NearbyProviderCard: React.FC<NearbyProviderCardProps> = ({
               style={[styles.iconActionBtn, { backgroundColor: '#25D366', borderColor: '#25D366' }]}
               accessibilityLabel="WhatsApp"
             >
-              <MessageCircle size={14} color="#FFFFFF" strokeWidth={2.4} />
+              <WhatsAppWhiteIcon size={15} />
             </TouchableOpacity>
           )}
 

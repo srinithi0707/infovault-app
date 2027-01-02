@@ -6,6 +6,7 @@ import {
   Image,
   Platform,
   StyleSheet,
+  Text,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,7 @@ interface AnimatedLaunchScreenProps {
 }
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-const LOGO_ASSET = require('../../assets/infovault-logo.png');
+const LOGO_ASSET = require('../../assets/upm-logo.png');
 
 export const AnimatedLaunchScreen: React.FC<AnimatedLaunchScreenProps> = ({
   onReady,
@@ -25,7 +26,7 @@ export const AnimatedLaunchScreen: React.FC<AnimatedLaunchScreenProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const logoSize = Math.min(width * 0.62, 240);
+  const logoSize = Math.min(width * 0.72, 280);
 
   const [containerOpacity] = useState(() => new Animated.Value(1));
   const [logoOpacity] = useState(() => new Animated.Value(0));
@@ -173,7 +174,7 @@ export const AnimatedLaunchScreen: React.FC<AnimatedLaunchScreenProps> = ({
         },
       ]}
       pointerEvents="none"
-      accessibilityLabel="InfoVault Launch Screen"
+      accessibilityLabel="UPM APP Launch Screen"
     >
       <Animated.View
         style={[
@@ -186,10 +187,23 @@ export const AnimatedLaunchScreen: React.FC<AnimatedLaunchScreenProps> = ({
       >
         <Image
           source={LOGO_ASSET}
-          style={{ width: logoSize, height: Math.round(logoSize * 0.713) }}
+          style={{ width: logoSize, height: logoSize }}
           resizeMode="contain"
           onLoadEnd={notifyReady}
         />
+
+        <Animated.Text
+          style={[
+            styles.brandTitle,
+            {
+              opacity: taglineOpacity,
+              transform: [{ translateY: taglineY }],
+            },
+          ]}
+        >
+          <Text style={{ color: '#0F172A' }}>UPM </Text>
+          <Text style={{ color: COLORS.primary }}>App</Text>
+        </Animated.Text>
 
         <Animated.Text
           style={[
@@ -224,11 +238,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
+  brandTitle: {
+    fontSize: 26,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+    marginTop: 10,
+  },
   tagline: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.secondary,
     letterSpacing: 0.4,
-    marginTop: 10,
+    marginTop: 4,
   },
 });

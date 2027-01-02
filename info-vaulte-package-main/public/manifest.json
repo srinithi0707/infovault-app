@@ -1,7 +1,7 @@
 {
-  "short_name": "InfoVault",
-  "name": "InfoVault",
-  "description": "InfoVault — Everything Around You",
+  "short_name": "UPM App",
+  "name": "UPM App",
+  "description": "UPM App — Everything Around You",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",

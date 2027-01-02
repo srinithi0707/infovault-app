@@ -20,6 +20,8 @@ backups/
 # Environment files (keep .env.example templates)
 .env*
 !.env.example
+.neon
+backend/uploads/
 
 # Private keys & signing credentials (keep public certs/supabase-ca.crt)
 *.key

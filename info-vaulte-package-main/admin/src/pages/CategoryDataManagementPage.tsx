@@ -19,7 +19,11 @@ type SubTab =
   | 'locations'
   | 'contributors'
   | 'directory'
-  | 'clubs';
+  | 'clubs'
+  | 'education'
+  | 'accommodations'
+  | 'events'
+  | 'real_estate';
 
 export const CategoryDataManagementPage: React.FC = () => {
   const [subTab, setSubTab] = useState<SubTab>('approvals');
@@ -64,7 +68,7 @@ export const CategoryDataManagementPage: React.FC = () => {
   const [cEmail, setCEmail] = useState('');
   const [cRole, setCRole] = useState('CONTRIBUTOR');
   const [cCategories, setCCategories] = useState('trains,government');
-  const [cDistricts, setCDistricts] = useState('Coimbatore');
+  const [cDistricts, setCDistricts] = useState('Udumalpet');
 
   // Directory Subcategories & Tourist Places
   const [dirSubcategories, setDirSubcategories] = useState<
@@ -77,7 +81,7 @@ export const CategoryDataManagementPage: React.FC = () => {
   const [newSubGroup, setNewSubGroup] = useState('General');
   const [newSubName, setNewSubName] = useState('');
   const [tpName, setTpName] = useState('');
-  const [tpDistrict, setTpDistrict] = useState('Coimbatore');
+  const [tpDistrict, setTpDistrict] = useState('Udumalpet');
   const [tpAddress, setTpAddress] = useState('');
   const [tpDesc, setTpDesc] = useState('');
   const [tpImage, setTpImage] = useState('');
@@ -92,26 +96,47 @@ export const CategoryDataManagementPage: React.FC = () => {
       clubTypeId: string | null;
       clubTypeName: string;
       district: string;
+      town?: string;
       city: string;
       contactPerson: string;
       phone: string;
+      description?: string;
       registrationStatus: string;
       paymentStatus: string;
       amountInr: number;
       isActive: boolean;
+      leadership?: Record<string, string>;
+      typeSpecificInformation?: Record<string, string>;
+      meetingInformation?: Record<string, string>;
+      achievements?: { id?: string; title: string; description?: string; dateOrYear?: string }[];
+      activitiesList?: { id?: string; name: string; category?: string; date?: string; status?: string }[];
     }[]
   >([]);
+  const [clubTypeFilter, setClubTypeFilter] = useState('');
+  const [clubTownFilter, setClubTownFilter] = useState('');
+  const [clubNameSearch, setClubNameSearch] = useState('');
+  const [selectedAdminClub, setSelectedAdminClub] = useState<
+    (typeof adminClubs)[number] | null
+  >(null);
+  const [newDynFieldTypeId, setNewDynFieldTypeId] = useState('club-cat-other');
+  const [newDynFieldLabel, setNewDynFieldLabel] = useState('');
   const [adminClubTypes, setAdminClubTypes] = useState<
     {
       id: string;
       name: string;
       normalizedName: string;
       icon: string;
+      groupLabel?: string;
       approvalStatus: string;
       isVisible: number;
       isActive: number;
       activeClubCount: number;
       totalClubCount: number;
+      dynamicFields?: {
+        key: string;
+        label: string;
+        section: 'typeSpecific' | 'leadership' | 'meeting' | 'activities';
+      }[];
     }[]
   >([]);
   const [mergeSourceId, setMergeSourceId] = useState('');
@@ -132,10 +157,56 @@ export const CategoryDataManagementPage: React.FC = () => {
   const [newCityName, setNewCityName] = useState('');
   const [locError, setLocError] = useState('');
 
+  // Education & Accommodation Admin
+  const [adminEducation, setAdminEducation] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminEducation>>['institutions']
+  >([]);
+  const [eduTypeFilter, setEduTypeFilter] = useState('');
+  const [eduTownFilter, setEduTownFilter] = useState('');
+  const [eduSearch, setEduSearch] = useState('');
+  const [selectedEdu, setSelectedEdu] = useState<
+    (typeof adminEducation)[number] | null
+  >(null);
+
+  const [adminAccommodations, setAdminAccommodations] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminAccommodations>>['properties']
+  >([]);
+  const [adminBookings, setAdminBookings] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminAccommodationBookings>>['bookings']
+  >([]);
+  const [accomSubFilter, setAccomSubFilter] = useState('');
+  const [accomTownFilter, setAccomTownFilter] = useState('');
+  const [accomSearch, setAccomSearch] = useState('');
+  const [selectedAccom, setSelectedAccom] = useState<
+    (typeof adminAccommodations)[number] | null
+  >(null);
+
+  // Events & Real Estate/Construction Admin
+  const [adminEvents, setAdminEvents] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminEvents>>['providers']
+  >([]);
+  const [adminEventBookings, setAdminEventBookings] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminEventBookings>>['bookings']
+  >([]);
+  const [eventSearch, setEventSearch] = useState('');
+  const [eventTownFilter, setEventTownFilter] = useState('');
+
+  const [adminREBusinesses, setAdminREBusinesses] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminRealEstateBusinesses>>['businesses']
+  >([]);
+  const [adminREProperties, setAdminREProperties] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminPropertyListings>>['properties']
+  >([]);
+  const [adminREEnquiries, setAdminREEnquiries] = useState<
+    Awaited<ReturnType<typeof adminApi.getAdminREEnquiries>>['enquiries']
+  >([]);
+  const [reSectionFilter, setReSectionFilter] = useState<'ALL' | 'real_estate' | 'construction'>('ALL');
+  const [reTownFilter, setReTownFilter] = useState('');
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [approvalsRes, profRes, appsRes, trainsRes, distRes, contribRes, updRes, dirSubRes, tpRes, clubsRes, clubTypesRes, dynRes, locTreeRes] =
+      const [approvalsRes, profRes, appsRes, trainsRes, distRes, contribRes, updRes, dirSubRes, tpRes, clubsRes, clubTypesRes, dynRes, locTreeRes, eduRes, accomRes, bookRes, evRes, evBookRes, reRes, rePropRes, reEnqRes] =
         await Promise.all([
           adminApi.getPendingApprovalsAndAudit(),
           adminApi.getCategoryProfiles({
@@ -154,7 +225,23 @@ export const CategoryDataManagementPage: React.FC = () => {
           adminApi.getAdminClubTypes().catch(() => ({ clubTypes: [] })),
           adminApi.getAdminDynamicCategories().catch(() => ({ categories: [], subcategories: [] })),
           adminApi.getAdminLocationsTree().catch(() => ({ states: [], districts: [], cities: [] })),
+          adminApi.getAdminEducation().catch(() => ({ institutions: [] })),
+          adminApi.getAdminAccommodations().catch(() => ({ properties: [] })),
+          adminApi.getAdminAccommodationBookings().catch(() => ({ bookings: [] })),
+          adminApi.getAdminEvents().catch(() => ({ providers: [] })),
+          adminApi.getAdminEventBookings().catch(() => ({ bookings: [] })),
+          adminApi.getAdminRealEstateBusinesses().catch(() => ({ businesses: [] })),
+          adminApi.getAdminPropertyListings().catch(() => ({ properties: [] })),
+          adminApi.getAdminREEnquiries().catch(() => ({ enquiries: [] })),
         ]);
+      setAdminEducation(eduRes.institutions || []);
+      setAdminAccommodations(accomRes.properties || []);
+      setAdminBookings(bookRes.bookings || []);
+      setAdminEvents(evRes.providers || []);
+      setAdminEventBookings(evBookRes.bookings || []);
+      setAdminREBusinesses(reRes.businesses || []);
+      setAdminREProperties(rePropRes.properties || []);
+      setAdminREEnquiries(reEnqRes.enquiries || []);
       setTnDistricts(locTreeRes.districts || []);
       setTnCities(locTreeRes.cities || []);
       if (!newCityDistrictId && locTreeRes.districts?.length) {
@@ -235,6 +322,10 @@ export const CategoryDataManagementPage: React.FC = () => {
               ['contributors', 'Contributors & Roles'],
               ['directory', 'Directory & Tourist Places'],
               ['clubs', `Clubs & Categories (${adminClubs.length})`],
+              ['education', `Education (${adminEducation.length})`],
+              ['accommodations', `Accommodation & Bookings (${adminAccommodations.length})`],
+              ['events', `Events & Bookings (${adminEvents.length})`],
+              ['real_estate', `Real Estate & Construction (${adminREBusinesses.length})`],
             ] as [SubTab, string][]
           ).map(([key, label]) => (
             <button
@@ -1458,22 +1549,77 @@ export const CategoryDataManagementPage: React.FC = () => {
           <div className="card">
             <h2 className="card-title">Club Registrations ({adminClubs.length})</h2>
             <p className="card-subtitle">
-              Review registration status and payment status separately. Approving a PAID club automatically creates or reuses its dynamic Club Category.
+              Filter by Club Type, Town (Udumalpet, Palani, Pollachi, Madathukulam), or search by Club Name.
             </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+              <input
+                type="text"
+                className="filter-input"
+                placeholder="Search by Club Name..."
+                value={clubNameSearch}
+                onChange={(e) => setClubNameSearch(e.target.value)}
+              />
+              <select
+                className="filter-select"
+                value={clubTypeFilter}
+                onChange={(e) => setClubTypeFilter(e.target.value)}
+              >
+                <option value="">All Club Types</option>
+                {adminClubTypes.map((ct) => (
+                  <option key={ct.id} value={ct.name}>
+                    {ct.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="filter-select"
+                value={clubTownFilter}
+                onChange={(e) => setClubTownFilter(e.target.value)}
+              >
+                <option value="">All Towns</option>
+                <option value="Udumalpet">Udumalpet</option>
+                <option value="Palani">Palani</option>
+                <option value="Pollachi">Pollachi</option>
+                <option value="Madathukulam">Madathukulam</option>
+              </select>
+            </div>
             <div className="table-wrap" style={{ marginTop: 12 }}>
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Club Name</th>
-                    <th>Requested Type</th>
-                    <th>Location</th>
-                    <th>Payment</th>
-                    <th>Registration</th>
+                    <th>Club Type</th>
+                    <th>Town</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {adminClubs.map((c) => (
+                  {adminClubs
+                    .filter((c) => {
+                      if (
+                        clubTypeFilter &&
+                        (c.clubTypeName || c.requestedClubType).toLowerCase() !==
+                          clubTypeFilter.toLowerCase()
+                      ) {
+                        return false;
+                      }
+                      if (
+                        clubTownFilter &&
+                        (c.town || c.district || c.city).toLowerCase() !==
+                          clubTownFilter.toLowerCase()
+                      ) {
+                        return false;
+                      }
+                      if (
+                        clubNameSearch.trim() &&
+                        !c.clubName.toLowerCase().includes(clubNameSearch.trim().toLowerCase())
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((c) => (
                     <tr key={c.id}>
                       <td>
                         <div style={{ fontWeight: 700 }}>{c.clubName}</div>
@@ -1482,20 +1628,20 @@ export const CategoryDataManagementPage: React.FC = () => {
                         </div>
                       </td>
                       <td>{c.clubTypeName || c.requestedClubType}</td>
-                      <td>
-                        {c.city}, {c.district}
-                      </td>
+                      <td>{c.town || c.city || c.district}</td>
                       <td>
                         <span className="badge badge-neutral">
-                          {c.paymentStatus} (₹{c.amountInr})
-                        </span>
-                      </td>
-                      <td>
-                        <span className="badge badge-neutral">
-                          {c.registrationStatus}
+                          {c.registrationStatus} • {c.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
                       <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => setSelectedAdminClub(c)}
+                        >
+                          View
+                        </button>
                         <button
                           type="button"
                           className="btn-primary"
@@ -1519,16 +1665,6 @@ export const CategoryDataManagementPage: React.FC = () => {
                           type="button"
                           className="btn-secondary"
                           onClick={async () => {
-                            await adminApi.rejectOrSuspendAdminClub(c.id, 'suspend');
-                            loadAll();
-                          }}
-                        >
-                          Suspend
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={async () => {
                             await adminApi.rejectOrSuspendAdminClub(c.id, 'reject');
                             loadAll();
                           }}
@@ -1539,17 +1675,128 @@ export const CategoryDataManagementPage: React.FC = () => {
                           type="button"
                           className="btn-secondary"
                           onClick={async () => {
-                            await adminApi.deleteAdminClub(c.id);
+                            await adminApi.toggleAdminClubActive(c.id, !c.isActive);
                             loadAll();
                           }}
                         >
-                          Delete
+                          {c.isActive ? 'Deactivate' : 'Activate'}
                         </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {selectedAdminClub ? (
+              <div
+                className="card"
+                style={{ marginTop: 14, background: '#F8FAFC', borderColor: '#CBD5E1' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0 }}>
+                    {selectedAdminClub.clubName} ({selectedAdminClub.clubTypeName})
+                  </h3>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setSelectedAdminClub(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+                <p style={{ margin: '8px 0', color: '#475569' }}>
+                  {selectedAdminClub.description || 'No description'}
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                  <div>
+                    <strong>Leadership</strong>
+                    <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap' }}>
+                      {JSON.stringify(selectedAdminClub.leadership || {}, null, 2)}
+                    </pre>
+                  </div>
+                  <div>
+                    <strong>Type-Specific Info</strong>
+                    <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap' }}>
+                      {JSON.stringify(selectedAdminClub.typeSpecificInformation || {}, null, 2)}
+                    </pre>
+                  </div>
+                  <div>
+                    <strong>Achievements ({selectedAdminClub.achievements?.length || 0}/5)</strong>
+                    <ul style={{ paddingLeft: 18, fontSize: 12 }}>
+                      {(selectedAdminClub.achievements || []).map((a, i) => (
+                        <li key={a.id || i}>
+                          {a.title} {a.dateOrYear ? `(${a.dateOrYear})` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <strong>Activities ({selectedAdminClub.activitiesList?.length || 0})</strong>
+                    <ul style={{ paddingLeft: 18, fontSize: 12 }}>
+                      {(selectedAdminClub.activitiesList || []).map((a, i) => (
+                        <li key={a.id || i}>
+                          {a.name} {a.status ? `— ${a.status}` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="card">
+            <h2 className="card-title">Add Dynamic Field to Club Type</h2>
+            <p className="card-subtitle">
+              Configure extra dynamic registration fields (for example on Other Club or any specific Club Type).
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+              <select
+                className="filter-select"
+                value={newDynFieldTypeId}
+                onChange={(e) => setNewDynFieldTypeId(e.target.value)}
+              >
+                {adminClubTypes.map((ct) => (
+                  <option key={ct.id} value={ct.id}>
+                    {ct.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                className="filter-input"
+                placeholder="New Field Label (e.g., Affiliation Code)"
+                value={newDynFieldLabel}
+                onChange={(e) => setNewDynFieldLabel(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={async () => {
+                  if (!newDynFieldLabel.trim()) return;
+                  const target = adminClubTypes.find((ct) => ct.id === newDynFieldTypeId);
+                  const existing = target?.dynamicFields || [];
+                  const key = newDynFieldLabel
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '_');
+                  await adminApi.updateAdminClubType(newDynFieldTypeId, {
+                    dynamicFields: [
+                      ...existing,
+                      {
+                        key,
+                        label: newDynFieldLabel.trim(),
+                        section: 'typeSpecific',
+                      },
+                    ],
+                  });
+                  setNewDynFieldLabel('');
+                  loadAll();
+                }}
+              >
+                Add Field
+              </button>
             </div>
           </div>
 
@@ -1769,6 +2016,369 @@ export const CategoryDataManagementPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : null}
+      {subTab === 'education' ? (
+        <div className="card">
+          <h2 className="card-title">Education &amp; Institutions ({adminEducation.length})</h2>
+          <p className="card-subtitle">Filter by Institution Type, Town, or search by Institution Name.</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
+            <input
+              type="text"
+              className="filter-input"
+              placeholder="Search Institution Name..."
+              value={eduSearch}
+              onChange={(e) => setEduSearch(e.target.value)}
+            />
+            <select
+              className="filter-select"
+              value={eduTypeFilter}
+              onChange={(e) => setEduTypeFilter(e.target.value)}
+            >
+              <option value="">All Institution Types</option>
+              <option value="Schools">Schools</option>
+              <option value="Colleges & Higher Education">Colleges &amp; Higher Education</option>
+              <option value="Coaching & Tuition Centres">Coaching &amp; Tuition Centres</option>
+              <option value="Skill Development & Training Institutions">Skill Development &amp; Training</option>
+              <option value="Arts & Music Academies">Arts &amp; Music Academies</option>
+              <option value="Sports Academies">Sports Academies</option>
+              <option value="Other Educational Institutions">Other Educational Institutions</option>
+            </select>
+            <select
+              className="filter-select"
+              value={eduTownFilter}
+              onChange={(e) => setEduTownFilter(e.target.value)}
+            >
+              <option value="">All Towns</option>
+              <option value="Udumalpet">Udumalpet</option>
+              <option value="Palani">Palani</option>
+              <option value="Pollachi">Pollachi</option>
+              <option value="Madathukulam">Madathukulam</option>
+            </select>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Institution</th>
+                  <th>Type &amp; Subcategory</th>
+                  <th>Town</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {adminEducation
+                  .filter((e) => {
+                    if (eduTypeFilter && e.institutionType !== eduTypeFilter) return false;
+                    if (eduTownFilter && e.town.toLowerCase() !== eduTownFilter.toLowerCase()) return false;
+                    if (eduSearch.trim() && !e.institutionName.toLowerCase().includes(eduSearch.trim().toLowerCase())) return false;
+                    return true;
+                  })
+                  .map((e) => (
+                    <tr key={e.id}>
+                      <td style={{ fontWeight: 700 }}>{e.institutionName}</td>
+                      <td>{e.institutionType} • {e.institutionSubcategory}</td>
+                      <td>{e.town}</td>
+                      <td>
+                        <span className="badge badge-neutral">
+                          {e.approvalStatus} • {e.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button type="button" className="btn-secondary" onClick={() => setSelectedEdu(e)}>View</button>
+                        <button type="button" className="btn-primary" onClick={async () => { await adminApi.approveAdminEducation(e.id); loadAll(); }}>Approve</button>
+                        <button type="button" className="btn-secondary" onClick={async () => { await adminApi.rejectAdminEducation(e.id); loadAll(); }}>Reject</button>
+                        <button type="button" className="btn-secondary" onClick={async () => { await adminApi.toggleAdminEducationActive(e.id, !e.isActive); loadAll(); }}>{e.isActive ? 'Deactivate' : 'Activate'}</button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          {selectedEdu ? (
+            <div className="card" style={{ marginTop: 12, background: '#F8FAFC' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <h3 style={{ margin: 0 }}>{selectedEdu.institutionName}</h3>
+                <button type="button" className="btn-secondary" onClick={() => setSelectedEdu(null)}>Close</button>
+              </div>
+              <p>{selectedEdu.description}</p>
+              <strong>Achievements ({selectedEdu.achievements?.length || 0}/5):</strong>
+              <ul>
+                {(selectedEdu.achievements || []).map((a, i) => (
+                  <li key={a.id || i}>{a.title} {a.dateOrYear ? `(${a.dateOrYear})` : ''}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {subTab === 'accommodations' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card">
+            <h2 className="card-title">Rooms / Accommodation ({adminAccommodations.length})</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
+              <input
+                type="text"
+                className="filter-input"
+                placeholder="Search Property Name..."
+                value={accomSearch}
+                onChange={(e) => setAccomSearch(e.target.value)}
+              />
+              <input
+                type="text"
+                className="filter-input"
+                placeholder="Filter Accommodation Type..."
+                value={accomSubFilter}
+                onChange={(e) => setAccomSubFilter(e.target.value)}
+              />
+              <select
+                className="filter-select"
+                value={accomTownFilter}
+                onChange={(e) => setAccomTownFilter(e.target.value)}
+              >
+                <option value="">All Towns</option>
+                <option value="Udumalpet">Udumalpet</option>
+                <option value="Palani">Palani</option>
+                <option value="Pollachi">Pollachi</option>
+                <option value="Madathukulam">Madathukulam</option>
+              </select>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Property</th>
+                    <th>Type</th>
+                    <th>Town</th>
+                    <th>Rooms</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adminAccommodations
+                    .filter((p) => {
+                      if (accomSubFilter.trim() && !p.accommodationSubcategory.toLowerCase().includes(accomSubFilter.trim().toLowerCase())) return false;
+                      if (accomTownFilter && p.town.toLowerCase() !== accomTownFilter.toLowerCase()) return false;
+                      if (accomSearch.trim() && !p.propertyName.toLowerCase().includes(accomSearch.trim().toLowerCase())) return false;
+                      return true;
+                    })
+                    .map((p) => (
+                      <tr key={p.id}>
+                        <td style={{ fontWeight: 700 }}>{p.propertyName}</td>
+                        <td>{p.accommodationSubcategory}</td>
+                        <td>{p.town}</td>
+                        <td>{p.roomTypes?.length || 0} type(s)</td>
+                        <td>
+                          <span className="badge badge-neutral">
+                            {p.approvalStatus} • {p.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn-secondary" onClick={() => setSelectedAccom(p)}>View</button>
+                          <button type="button" className="btn-primary" onClick={async () => { await adminApi.approveAdminAccommodation(p.id); loadAll(); }}>Approve</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.rejectAdminAccommodation(p.id); loadAll(); }}>Reject</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.toggleAdminAccommodationActive(p.id, !p.isActive); loadAll(); }}>{p.isActive ? 'Deactivate' : 'Activate'}</button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+            {selectedAccom ? (
+              <div className="card" style={{ marginTop: 12, background: '#F8FAFC' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <h3 style={{ margin: 0 }}>{selectedAccom.propertyName}</h3>
+                  <button type="button" className="btn-secondary" onClick={() => setSelectedAccom(null)}>Close</button>
+                </div>
+                <p>{selectedAccom.description}</p>
+                <strong>Room Types:</strong>
+                <ul>
+                  {(selectedAccom.roomTypes || []).map((r) => (
+                    <li key={r.id}>{r.roomName} — ₹{r.pricePerNight}/night ({r.availableRooms} avail • {r.availabilityStatus})</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="card">
+            <h2 className="card-title">Accommodation Booking Requests ({adminBookings.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Property</th>
+                    <th>Guest</th>
+                    <th>Room Type</th>
+                    <th>Dates</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adminBookings.map((b) => (
+                    <tr key={b.id}>
+                      <td style={{ fontWeight: 700 }}>{b.propertyName || b.propertyId}</td>
+                      <td>{b.guestInformation.guestName} • {b.guestInformation.mobileNumber}</td>
+                      <td>{b.roomTypeName} ({b.roomCount}x)</td>
+                      <td>{b.checkInDate} → {b.checkOutDate}</td>
+                      <td>₹{b.estimatedTotalInr}</td>
+                      <td><span className="badge badge-neutral">{b.bookingStatus}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {subTab === 'events' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card">
+            <h2 className="card-title">Events &amp; Functions Providers ({adminEvents.length})</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
+              <input type="text" className="filter-input" placeholder="Search Business Name..." value={eventSearch} onChange={(e) => setEventSearch(e.target.value)} />
+              <select className="filter-select" value={eventTownFilter} onChange={(e) => setEventTownFilter(e.target.value)}>
+                <option value="">All Towns</option>
+                <option value="Udumalpet">Udumalpet</option>
+                <option value="Palani">Palani</option>
+                <option value="Pollachi">Pollachi</option>
+                <option value="Madathukulam">Madathukulam</option>
+              </select>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Provider</th><th>Category &amp; Subcategory</th><th>Town</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {adminEvents
+                    .filter((ev) => {
+                      if (eventTownFilter && ev.town.toLowerCase() !== eventTownFilter.toLowerCase()) return false;
+                      if (eventSearch.trim() && !ev.providerName.toLowerCase().includes(eventSearch.trim().toLowerCase())) return false;
+                      return true;
+                    })
+                    .map((ev) => (
+                      <tr key={ev.id}>
+                        <td style={{ fontWeight: 700 }}>{ev.providerName}</td>
+                        <td>{ev.eventCategory} • {ev.eventSubcategory}</td>
+                        <td>{ev.town}</td>
+                        <td><span className="badge badge-neutral">{ev.approvalStatus} • {ev.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn-primary" onClick={async () => { await adminApi.approveAdminEvent(ev.id); loadAll(); }}>Approve</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.rejectAdminEvent(ev.id); loadAll(); }}>Reject</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.toggleAdminEventActive(ev.id, !ev.isActive); loadAll(); }}>{ev.isActive ? 'Deactivate' : 'Activate'}</button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="card">
+            <h2 className="card-title">Event Booking Requests ({adminEventBookings.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Provider</th><th>Customer</th><th>Event Date</th><th>Status</th></tr></thead>
+                <tbody>
+                  {adminEventBookings.map((b) => (
+                    <tr key={b.id}>
+                      <td style={{ fontWeight: 700 }}>{b.providerName || 'Provider'}</td>
+                      <td>{b.customerInformation?.customerName} • {b.customerInformation?.mobileNumber}</td>
+                      <td>{b.eventDate}</td>
+                      <td><span className="badge badge-neutral">{b.bookingStatus}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {subTab === 'real_estate' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card">
+            <h2 className="card-title">Real Estate &amp; Construction Businesses ({adminREBusinesses.length})</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
+              <select className="filter-select" value={reSectionFilter} onChange={(e) => setReSectionFilter(e.target.value as 'ALL' | 'real_estate' | 'construction')}>
+                <option value="ALL">All (Real Estate + Construction)</option>
+                <option value="real_estate">Real Estate Only</option>
+                <option value="construction">Construction Only</option>
+              </select>
+              <select className="filter-select" value={reTownFilter} onChange={(e) => setReTownFilter(e.target.value)}>
+                <option value="">All Towns</option>
+                <option value="Udumalpet">Udumalpet</option>
+                <option value="Palani">Palani</option>
+                <option value="Pollachi">Pollachi</option>
+                <option value="Madathukulam">Madathukulam</option>
+              </select>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Company</th><th>Section &amp; Subcategory</th><th>Town</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {adminREBusinesses
+                    .filter((b) => {
+                      if (reSectionFilter !== 'ALL' && b.mainSection !== reSectionFilter) return false;
+                      if (reTownFilter && b.town.toLowerCase() !== reTownFilter.toLowerCase()) return false;
+                      return true;
+                    })
+                    .map((b) => (
+                      <tr key={b.id}>
+                        <td style={{ fontWeight: 700 }}>{b.companyName}</td>
+                        <td>{b.mainSection === 'real_estate' ? 'Real Estate' : 'Construction'} • {b.subcategory}</td>
+                        <td>{b.town}</td>
+                        <td><span className="badge badge-neutral">{b.approvalStatus} • {b.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn-primary" onClick={async () => { await adminApi.approveAdminREBusiness(b.id); loadAll(); }}>Approve</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.rejectAdminREBusiness(b.id); loadAll(); }}>Reject</button>
+                          <button type="button" className="btn-secondary" onClick={async () => { await adminApi.toggleAdminREBusinessActive(b.id, !b.isActive); loadAll(); }}>{b.isActive ? 'Deactivate' : 'Activate'}</button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="card">
+            <h2 className="card-title">Individual Property Listings ({adminREProperties.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Property</th><th>Type</th><th>Listing</th><th>Price</th><th>Town</th></tr></thead>
+                <tbody>
+                  {adminREProperties.map((p) => (
+                    <tr key={p.id}>
+                      <td style={{ fontWeight: 700 }}>{p.propertyTitle}</td>
+                      <td>{p.propertyType}</td>
+                      <td>{p.listingCategory}</td>
+                      <td>₹{p.priceInr.toLocaleString('en-IN')}</td>
+                      <td>{p.town}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="card">
+            <h2 className="card-title">Property &amp; Construction Enquiries ({adminREEnquiries.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Company</th><th>Customer</th><th>Type</th><th>Status</th></tr></thead>
+                <tbody>
+                  {adminREEnquiries.map((e) => (
+                    <tr key={e.id}>
+                      <td style={{ fontWeight: 700 }}>{e.companyName || 'Business'}</td>
+                      <td>{e.customerInformation?.customerName} • {e.customerInformation?.mobileNumber}</td>
+                      <td>{e.enquiryKind.replace(/_/g, ' ')}</td>
+                      <td><span className="badge badge-neutral">{e.enquiryStatus}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       ) : null}

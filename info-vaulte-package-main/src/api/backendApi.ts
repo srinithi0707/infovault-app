@@ -583,6 +583,7 @@ export function fetchHomeByCategoryApi(categoryId: string, query: HomeQuery = {}
     type: 'business' | 'portfolio';
     businesses: BackendBusinessProfile[];
     portfolios: BackendPortfolioProfile[];
+    pagination?: { page: number; limit: number; total: number; totalPages: number };
   }>(`/api/home/categories/${encodeURIComponent(categoryId)}${toQueryString(query)}`);
 }
 

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from '../config/prisma';
 import { AppError } from '../middleware/error.middleware';
+import { recalculateTargetEngagement } from './ranking.service';
 
 let likeTablePromise: Promise<void> | null = null;
 let likeTableReady = false;
@@ -62,6 +63,8 @@ export async function registerCardLike(
     cardId
   );
 
+  void recalculateTargetEngagement(cardId).catch(() => {});
+
   return {
     cardId,
     cardType,
@@ -111,6 +114,8 @@ export async function toggleCardLike(
     `SELECT COUNT(*)::int AS "total" FROM "AppCardLike" WHERE "cardId" = $1`,
     cardId
   );
+
+  void recalculateTargetEngagement(cardId).catch(() => {});
 
   return {
     cardId,

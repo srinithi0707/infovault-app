@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { ArrowLeft, Camera, ChevronRight, Search, X } from 'lucide-react-native';
+import { ArrowLeft, Bus, Camera, ChevronRight, Search, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -47,6 +47,8 @@ interface SubcategoryDirectoryScreenProps {
   onBack: () => void;
   onSelectSubcategory: (mainCategoryId: string, subcategoryName: string) => void;
   onSelectTouristDistrict: (district: string) => void;
+  onOpenTouristPlaces?: () => void;
+  onOpenTouristTravels?: () => void;
 }
 
 export const SubcategoryDirectoryScreen: React.FC<
@@ -56,6 +58,8 @@ export const SubcategoryDirectoryScreen: React.FC<
   onBack,
   onSelectSubcategory,
   onSelectTouristDistrict,
+  onOpenTouristPlaces,
+  onOpenTouristTravels,
 }) => {
   const insets = useSafeAreaInsets();
   const { authStatus, accessToken } = useAuth();
@@ -89,11 +93,16 @@ export const SubcategoryDirectoryScreen: React.FC<
       })
       .catch(() => {});
 
-    fetchDynamicCategories({ profileType: mainCategoryId })
+    fetchDynamicCategories({ profileType: 'business' })
       .then((res) => {
         if (active) {
           setDynCategories(
-            (res.categories || []).filter((c) => c.approvalStatus === 'APPROVED')
+            (res.categories || []).filter(
+              (c) =>
+                c.approvalStatus === 'APPROVED' &&
+                (c.id === mainCategoryId ||
+                  c.name.toLowerCase() === mainCategory.name.toLowerCase())
+            )
           );
         }
       })
@@ -117,7 +126,7 @@ export const SubcategoryDirectoryScreen: React.FC<
     return () => {
       active = false;
     };
-  }, [mainCategoryId, mainCategory.isTouristDirectory]);
+  }, [mainCategoryId, mainCategory.name, mainCategory.isTouristDirectory]);
 
   const handleChangeLocationCover = async (locationId: string) => {
     if (!isAuthenticated || !token) {
@@ -212,23 +221,33 @@ export const SubcategoryDirectoryScreen: React.FC<
       const approvedSubs = (dc.subcategories || []).filter(
         (s) => s.approvalStatus === 'APPROVED'
       );
-      groups.push({
-        groupTitle: dc.name,
-        items:
-          approvedSubs.length > 0
-            ? approvedSubs.map((s) => ({
-                id: s.id,
-                name: s.name,
-                icon: (s.icon as MenuIconKey) || 'store',
-              }))
-            : [
-                {
-                  id: dc.id,
-                  name: dc.name,
-                  icon: (dc.icon as MenuIconKey) || 'store',
-                },
-              ],
-      });
+      if (groups.length > 0) {
+        const primaryGroup = groups[0];
+        for (const s of approvedSubs) {
+          if (
+            !groups.some((g) =>
+              g.items.some(
+                (i) => i.name.trim().toLowerCase() === s.name.trim().toLowerCase()
+              )
+            )
+          ) {
+            primaryGroup.items.push({
+              id: s.id,
+              name: s.name,
+              icon: (mainCategory.icon as MenuIconKey) || 'store',
+            });
+          }
+        }
+      } else if (approvedSubs.length > 0) {
+        groups.push({
+          groupTitle: dc.name,
+          items: approvedSubs.map((s) => ({
+            id: s.id,
+            name: s.name,
+            icon: (s.icon as MenuIconKey) || 'store',
+          })),
+        });
+      }
     }
     if (!q) return groups;
     return groups
@@ -241,7 +260,7 @@ export const SubcategoryDirectoryScreen: React.FC<
         ),
       }))
       .filter((g) => g.items.length > 0);
-  }, [mainCategory.groups, dbSubcategories, dynCategories, q]);
+  }, [mainCategory.groups, mainCategory.icon, dbSubcategories, dynCategories, q]);
 
   return (
     <View style={styles.screen}>
@@ -296,6 +315,34 @@ export const SubcategoryDirectoryScreen: React.FC<
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {mainCategory.id === 'services' && !q ? (
+          <View style={styles.groupBlock}>
+            <Text style={styles.groupTitle}>Tourist Transport</Text>
+            <View style={styles.servicesTourismRow}>
+              <TouchableOpacity
+                style={styles.servicesTourismCard}
+                activeOpacity={0.86}
+                onPress={() =>
+                  onOpenTouristTravels
+                    ? onOpenTouristTravels()
+                    : onSelectSubcategory('transport', 'Tourist Bus')
+                }
+              >
+                <View style={styles.servicesTourismIconWrap}>
+                  <Bus size={22} color={COLORS.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.servicesTourismTitle}>Tourist Transport</Text>
+                  <Text style={styles.servicesTourismSub} numberOfLines={2}>
+                    Tourist Bus, Van, Car, Agencies &amp; Rentals
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={COLORS.primary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
         {mainCategory.isTouristDirectory ? (
           <View style={styles.groupBlock}>
             <Text style={styles.groupTitle}>
@@ -577,5 +624,37 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '700',
     fontSize: 12.5,
+  },
+  servicesTourismRow: {
+    gap: 10,
+  },
+  servicesTourismCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.2,
+    borderColor: '#FED7AA',
+    ...SHADOWS.subtle,
+  },
+  servicesTourismIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  servicesTourismTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  servicesTourismSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
 });

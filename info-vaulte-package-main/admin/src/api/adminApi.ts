@@ -608,7 +608,13 @@ export const adminApi = {
     );
   },
 
-  getAdminClubs() {
+  getAdminClubs(params?: { clubType?: string; town?: string; search?: string; status?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.clubType) qs.set('clubType', params.clubType);
+    if (params?.town) qs.set('town', params.town);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.status) qs.set('status', params.status);
+    const query = qs.toString();
     return request<{
       clubs: {
         id: string;
@@ -617,17 +623,38 @@ export const adminApi = {
         clubTypeId: string | null;
         clubTypeName: string;
         district: string;
+        town?: string;
         city: string;
         contactPerson: string;
         phone: string;
         email: string;
+        description?: string;
         registrationStatus: string;
         paymentStatus: string;
         amountInr: number;
         isActive: boolean;
         createdAt: string;
+        leadership?: Record<string, string>;
+        typeSpecificInformation?: Record<string, string>;
+        meetingInformation?: Record<string, string>;
+        achievements?: { id?: string; title: string; description?: string; dateOrYear?: string }[];
+        activitiesList?: { id?: string; name: string; category?: string; date?: string; status?: string }[];
       }[];
-    }>('/api/admin/clubs');
+    }>(`/api/admin/clubs${query ? `?${query}` : ''}`);
+  },
+
+  updateAdminClub(id: string, payload: Record<string, unknown>) {
+    return request<{ club: Record<string, unknown> }>(
+      `/api/admin/clubs/${encodeURIComponent(id)}`,
+      { method: 'PUT', body: JSON.stringify(payload) }
+    );
+  },
+
+  toggleAdminClubActive(id: string, isActive: boolean) {
+    return request<{ club: Record<string, unknown> }>(
+      `/api/admin/clubs/${encodeURIComponent(id)}/toggle-active`,
+      { method: 'POST', body: JSON.stringify({ isActive }) }
+    );
   },
 
   approveAdminClub(id: string, payload: { clubTypeName?: string; icon?: string; notes?: string }) {
@@ -658,11 +685,19 @@ export const adminApi = {
         name: string;
         normalizedName: string;
         icon: string;
+        groupLabel?: string;
         approvalStatus: string;
         isVisible: number;
         isActive: number;
         activeClubCount: number;
         totalClubCount: number;
+        dynamicFields?: {
+          key: string;
+          label: string;
+          placeholder?: string;
+          multiline?: boolean;
+          section: 'typeSpecific' | 'leadership' | 'meeting' | 'activities';
+        }[];
       }[];
     }>('/api/admin/club-types');
   },
@@ -672,9 +707,16 @@ export const adminApi = {
     payload: {
       name?: string;
       icon?: string;
-      isVisible?: boolean;
-      isActive?: boolean;
+      isVisible?: boolean | number;
+      isActive?: boolean | number;
       approvalStatus?: string;
+      dynamicFields?: {
+        key: string;
+        label: string;
+        placeholder?: string;
+        multiline?: boolean;
+        section: 'typeSpecific' | 'leadership' | 'meeting' | 'activities';
+      }[];
     }
   ) {
     return request<{ clubType: Record<string, unknown> }>(
@@ -687,6 +729,211 @@ export const adminApi = {
     return request<{ merged: boolean }>(
       '/api/admin/club-types/merge',
       { method: 'POST', body: JSON.stringify({ sourceId, targetId }) }
+    );
+  },
+
+  getAdminEducation() {
+    return request<{
+      institutions: {
+        id: string;
+        institutionType: string;
+        institutionSubcategory: string;
+        institutionName: string;
+        town: string;
+        description: string;
+        approvalStatus: string;
+        isActive: boolean;
+        contactInformation: Record<string, string>;
+        achievements: { id?: string; title: string; dateOrYear?: string }[];
+      }[];
+    }>('/api/admin/education');
+  },
+
+  approveAdminEducation(id: string) {
+    return request<{ institution: Record<string, unknown> }>(
+      `/api/admin/education/${encodeURIComponent(id)}/approve`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  rejectAdminEducation(id: string) {
+    return request<{ institution: Record<string, unknown> }>(
+      `/api/admin/education/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  toggleAdminEducationActive(id: string, isActive: boolean) {
+    return request<{ institution: Record<string, unknown> }>(
+      `/api/admin/education/${encodeURIComponent(id)}/toggle-active`,
+      { method: 'POST', body: JSON.stringify({ isActive }) }
+    );
+  },
+
+  getAdminAccommodations() {
+    return request<{
+      properties: {
+        id: string;
+        accommodationCategory: string;
+        accommodationSubcategory: string;
+        propertyName: string;
+        town: string;
+        description: string;
+        approvalStatus: string;
+        isActive: boolean;
+        roomTypes: { id: string; roomName: string; pricePerNight: number; availableRooms: number; availabilityStatus: string }[];
+        contactInformation: Record<string, string>;
+      }[];
+    }>('/api/admin/accommodations');
+  },
+
+  approveAdminAccommodation(id: string) {
+    return request<{ property: Record<string, unknown> }>(
+      `/api/admin/accommodations/${encodeURIComponent(id)}/approve`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  rejectAdminAccommodation(id: string) {
+    return request<{ property: Record<string, unknown> }>(
+      `/api/admin/accommodations/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  toggleAdminAccommodationActive(id: string, isActive: boolean) {
+    return request<{ property: Record<string, unknown> }>(
+      `/api/admin/accommodations/${encodeURIComponent(id)}/toggle-active`,
+      { method: 'POST', body: JSON.stringify({ isActive }) }
+    );
+  },
+
+  getAdminAccommodationBookings() {
+    return request<{
+      bookings: {
+        id: string;
+        propertyId: string;
+        propertyName?: string;
+        roomTypeName: string;
+        guestInformation: { guestName: string; mobileNumber: string };
+        checkInDate: string;
+        checkOutDate: string;
+        roomCount: number;
+        estimatedTotalInr: number;
+        bookingStatus: string;
+      }[];
+    }>('/api/admin/accommodation-bookings');
+  },
+
+  getAdminEvents() {
+    return request<{
+      providers: {
+        id: string;
+        eventCategory: string;
+        eventSubcategory: string;
+        providerName: string;
+        town: string;
+        description: string;
+        approvalStatus: string;
+        isActive: boolean;
+      }[];
+    }>('/api/admin/events');
+  },
+
+  approveAdminEvent(id: string) {
+    return request<{ provider: Record<string, unknown> }>(
+      `/api/admin/events/${encodeURIComponent(id)}/approve`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  rejectAdminEvent(id: string) {
+    return request<{ provider: Record<string, unknown> }>(
+      `/api/admin/events/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  toggleAdminEventActive(id: string, isActive: boolean) {
+    return request<{ provider: Record<string, unknown> }>(
+      `/api/admin/events/${encodeURIComponent(id)}/toggle-active`,
+      { method: 'POST', body: JSON.stringify({ isActive }) }
+    );
+  },
+
+  getAdminEventBookings() {
+    return request<{
+      bookings: {
+        id: string;
+        providerName?: string;
+        customerInformation: Record<string, string>;
+        eventDate: string;
+        bookingStatus: string;
+      }[];
+    }>('/api/admin/event-bookings');
+  },
+
+  getAdminRealEstateBusinesses(mainSection?: string) {
+    const q = mainSection ? `?mainSection=${encodeURIComponent(mainSection)}` : '';
+    return request<{
+      businesses: {
+        id: string;
+        mainSection: string;
+        category: string;
+        subcategory: string;
+        companyName: string;
+        town: string;
+        description: string;
+        approvalStatus: string;
+        isActive: boolean;
+      }[];
+    }>(`/api/admin/real-estate${q}`);
+  },
+
+  getAdminPropertyListings() {
+    return request<{
+      properties: {
+        id: string;
+        companyName?: string;
+        propertyTitle: string;
+        propertyType: string;
+        listingCategory: string;
+        priceInr: number;
+        town: string;
+      }[];
+    }>('/api/admin/real-estate/properties');
+  },
+
+  getAdminREEnquiries() {
+    return request<{
+      enquiries: {
+        id: string;
+        companyName?: string;
+        enquiryKind: string;
+        customerInformation: Record<string, string>;
+        enquiryStatus: string;
+      }[];
+    }>('/api/admin/real-estate/enquiries');
+  },
+
+  approveAdminREBusiness(id: string) {
+    return request<{ business: Record<string, unknown> }>(
+      `/api/admin/real-estate/${encodeURIComponent(id)}/approve`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  rejectAdminREBusiness(id: string) {
+    return request<{ business: Record<string, unknown> }>(
+      `/api/admin/real-estate/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  toggleAdminREBusinessActive(id: string, isActive: boolean) {
+    return request<{ business: Record<string, unknown> }>(
+      `/api/admin/real-estate/${encodeURIComponent(id)}/toggle-active`,
+      { method: 'POST', body: JSON.stringify({ isActive }) }
     );
   },
 
@@ -975,6 +1222,8 @@ export const adminApi = {
         label: string;
         groupName: string;
         priceInr: number;
+        rankingTotalInr?: number | null;
+        rankingUpgradeInr?: number | null;
         creditsGranted: number;
         description: string | null;
         isActive: boolean;
@@ -1010,7 +1259,7 @@ export const adminApi = {
 
   updateCategoryPrice(
     key: string,
-    payload: { priceInr?: number; isActive?: boolean; label?: string }
+    payload: { priceInr?: number; rankingTotalInr?: number | null; isActive?: boolean; label?: string }
   ) {
     return request<{
       price: {
@@ -1018,6 +1267,8 @@ export const adminApi = {
         label: string;
         groupName: string;
         priceInr: number;
+        rankingTotalInr?: number | null;
+        rankingUpgradeInr?: number | null;
         creditsGranted: number;
         description: string | null;
         isActive: boolean;
@@ -1025,6 +1276,49 @@ export const adminApi = {
     }>(`/api/admin/pricing/${encodeURIComponent(key)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    });
+  },
+
+  getAdminRankings(filters?: { category?: string; district?: string }) {
+    const params = new URLSearchParams();
+    if (filters?.category) params.set('category', filters.category);
+    if (filters?.district) params.set('district', filters.district);
+    const qs = params.toString();
+    return request<{
+      rankings: {
+        rank: number;
+        rankingId: string;
+        targetType: string;
+        targetId: string;
+        pricingKey: string;
+        categoryKey: string;
+        district: string;
+        title: string;
+        subtitle: string;
+        imageUrl: string | null;
+        engagementScore: number;
+        viewsCount: number;
+        likesCount: number;
+        reviewsCount: number;
+        avgRating: number;
+        activatedAt: string;
+        expiresAt: string | null;
+        isActive: boolean;
+        suspiciousFlag: boolean;
+        suspiciousReason: string;
+      }[];
+      total: number;
+    }>(`/api/admin/rankings${qs ? `?${qs}` : ''}`);
+  },
+
+  toggleAdminRankingEligibility(id: string, isActive: boolean) {
+    return request<{
+      ok: boolean;
+      rankingId: string;
+      isActive: boolean;
+    }>(`/api/admin/rankings/${encodeURIComponent(id)}/toggle`, {
+      method: 'POST',
+      body: JSON.stringify({ isActive }),
     });
   },
 };

@@ -188,12 +188,12 @@ export default function App() {
           <div className="sidebar-brand">
             <img
               src="/storemate-logo.jpg"
-              alt="InfoVault"
+              alt="UPM APP"
               className="sidebar-logo"
             />
             <div>
               <div className="brand-name">
-                <span className="brand-store">Info</span>Vault
+                <span className="brand-store">UPM</span> APP
               </div>
               <div className="brand-sub">Admin Portal</div>
             </div>

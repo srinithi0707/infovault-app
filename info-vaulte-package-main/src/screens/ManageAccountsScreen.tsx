@@ -26,16 +26,14 @@ import {
   deleteBusinessProfileApi,
   deleteEmergencyProviderApi,
   deletePortfolioProfileApi,
-  getMyRankingsApi,
-  ProfileRankingDTO,
 } from '../api/backendApi';
 import { CategoryPaymentModal } from '../components/CategoryPaymentModal';
+import { ErrorRetryCard } from '../components/ErrorRetryCard';
 import {
   resolveBusinessPricing,
   resolveEmergencyPricing,
   resolvePortfolioPricing,
 } from '../data/pricingConfig';
-import { ErrorRetryCard } from '../components/ErrorRetryCard';
 import { useAuth } from '../context/AuthContext';
 import { notifyModal } from '../context/NotificationModalContext';
 import {
@@ -73,12 +71,11 @@ export const ManageAccountsScreen: React.FC<ManageAccountsScreenProps> = ({
   );
   const [selected, setSelected] = useState<ManagedAccountItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [rankingsByTarget, setRankingsByTarget] = useState<Record<string, ProfileRankingDTO>>({});
-  const [upgradeTarget, setUpgradeTarget] = useState<{
-    item: ManagedAccountItem;
+  const [retryPayTarget, setRetryPayTarget] = useState<{
+    id: string;
     pricingKey: string;
     label: string;
-    upgradeInr: number;
+    priceInr: number;
     targetType: 'business_profile' | 'portfolio_profile' | 'emergency_provider';
   } | null>(null);
 
@@ -103,16 +100,8 @@ export const ManageAccountsScreen: React.FC<ManageAccountsScreenProps> = ({
           }
         }
 
-        const [fresh, rankRes] = await Promise.all([
-          fetchAndCacheMyAccounts(accessToken, userId),
-          getMyRankingsApi(accessToken).catch(() => ({ rankings: [] as ProfileRankingDTO[] })),
-        ]);
+        const fresh = await fetchAndCacheMyAccounts(accessToken, userId);
         setAccounts(fresh);
-        const rMap: Record<string, ProfileRankingDTO> = {};
-        for (const r of rankRes.rankings || []) {
-          rMap[r.targetId] = r;
-        }
-        setRankingsByTarget(rMap);
       } catch (err) {
         setLoadError(err);
       } finally {
@@ -256,69 +245,41 @@ export const ManageAccountsScreen: React.FC<ManageAccountsScreenProps> = ({
               </View>
             ) : null}
 
-            {(() => {
-              const rank = rankingsByTarget[selected.id];
-              const resolved =
-                selected.kind === 'business'
-                  ? resolveBusinessPricing(selected.category)
-                  : selected.kind === 'emergency'
-                    ? resolveEmergencyPricing(selected.category)
-                    : resolvePortfolioPricing(selected.category);
-              const upgradeInr = resolved.rankingUpgradeInr;
-              const targetType =
-                selected.kind === 'business'
-                  ? 'business_profile'
-                  : selected.kind === 'emergency'
-                    ? 'emergency_provider'
-                    : 'portfolio_profile';
-
-              if (rank) {
-                return (
-                  <View
-                    style={{
-                      marginTop: 10,
-                      padding: 10,
-                      borderRadius: RADIUS.sm,
-                      backgroundColor: '#FFF7ED',
-                      borderWidth: 1,
-                      borderColor: '#FED7AA',
-                    }}
-                  >
-                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: COLORS.primary }}>
-                      Paid Ranking Active • Priority Sequence #{rank.rankingSequence}
-                    </Text>
-                  </View>
-                );
-              }
-
-              if (upgradeInr !== null && upgradeInr !== undefined && upgradeInr > 0) {
-                return (
-                  <TouchableOpacity
-                    style={{
-                      marginTop: 10,
-                      paddingVertical: 11,
-                      borderRadius: RADIUS.pill,
-                      backgroundColor: '#111827',
-                      alignItems: 'center',
-                    }}
-                    onPress={() =>
-                      setUpgradeTarget({
-                        item: selected,
-                        pricingKey: resolved.pricingKey,
-                        label: resolved.label,
-                        upgradeInr,
-                        targetType,
-                      })
-                    }
-                  >
-                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
-                      Upgrade to Paid Ranking (₹{upgradeInr})
-                    </Text>
-                  </TouchableOpacity>
-                );
-              }
-              return null;
-            })()}
+            {(selected.status === 'DRAFT' || selected.status === 'PENDING') ? (
+              <TouchableOpacity
+                style={{
+                  marginTop: 12,
+                  backgroundColor: COLORS.primary,
+                  borderRadius: RADIUS.pill,
+                  paddingVertical: 12,
+                  alignItems: 'center',
+                }}
+                onPress={() => {
+                  const resolved =
+                    selected.kind === 'business'
+                      ? resolveBusinessPricing(selected.category)
+                      : selected.kind === 'emergency'
+                        ? resolveEmergencyPricing(selected.category)
+                        : resolvePortfolioPricing(selected.category);
+                  setRetryPayTarget({
+                    id: selected.id,
+                    pricingKey: resolved.pricingKey,
+                    label: resolved.label,
+                    priceInr: resolved.priceInr,
+                    targetType:
+                      selected.kind === 'business'
+                        ? 'business_profile'
+                        : selected.kind === 'emergency'
+                          ? 'emergency_provider'
+                          : 'portfolio_profile',
+                  });
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                  Complete Payment &amp; Publish
+                </Text>
+              </TouchableOpacity>
+            ) : null}
 
             <View style={styles.actionRow}>
               <TouchableOpacity
@@ -439,19 +400,20 @@ export const ManageAccountsScreen: React.FC<ManageAccountsScreenProps> = ({
           )}
         </ScrollView>
 
-        {upgradeTarget ? (
+        {retryPayTarget ? (
           <CategoryPaymentModal
             visible
-            pricingKey={upgradeTarget.pricingKey}
-            pricingMode="ranking_upgrade"
-            targetType={upgradeTarget.targetType}
-            targetId={upgradeTarget.item.id}
-            fallbackLabel={`${upgradeTarget.label} – Ranking Upgrade`}
-            fallbackPriceInr={upgradeTarget.upgradeInr}
+            allowRankingOption
+            pricingKey={retryPayTarget.pricingKey}
+            targetType={retryPayTarget.targetType}
+            targetId={retryPayTarget.id}
+            fallbackLabel={retryPayTarget.label}
+            fallbackPriceInr={retryPayTarget.priceInr}
             accessToken={accessToken}
-            onClose={() => setUpgradeTarget(null)}
+            onClose={() => setRetryPayTarget(null)}
             onSuccess={() => {
-              setUpgradeTarget(null);
+              setRetryPayTarget(null);
+              setSelected(null);
               void loadAccounts(true);
             }}
           />

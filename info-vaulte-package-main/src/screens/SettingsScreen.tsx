@@ -16,7 +16,6 @@ import {
   CreditCard,
   FileText,
   HelpCircle,
-  History,
   Languages,
   LogOut,
   PlusCircle,
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
+import { useLocationBranding } from '../context/LocationBrandingContext';
 import { notifyModal } from '../context/NotificationModalContext';
 import {
   INFOVAULT_PRIVACY_POLICY,
@@ -46,7 +46,6 @@ interface SettingsScreenProps {
   onOpenAdminFormBuilder?: () => void;
   onOpenAdminEmergency?: () => void;
   onSelectEmergencyProvider?: (providerId: string) => void;
-  onOpenAccountHistory: () => void;
   onOpenPaymentHistory?: () => void;
   onOpenManageAccounts?: () => void;
   onSubmitSupport: (subject: string, description: string) => void;
@@ -58,13 +57,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onBack,
   onNavigateBusiness,
   onOpenCreateProfileWizard,
-  onOpenAccountHistory,
   onOpenPaymentHistory,
   onOpenManageAccounts,
   onSubmitSupport,
 }) => {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
+  const { appName } = useLocationBranding();
   const t = TRANSLATIONS[language];
 
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
@@ -82,7 +81,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       kind: 'confirm',
       destructive: true,
       title: 'Logout?',
-      message: 'Are you sure you want to log out of your InfoVault account?',
+      message: `Are you sure you want to log out of your ${appName} account?`,
       confirmLabel: 'Logout',
       cancelLabel: 'Cancel',
       onConfirm: async () => {
@@ -188,21 +187,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {language === 'ta' ? 'தமிழ் (Tamil)' : 'English'}
                 </Text>
               </View>
-            </View>
-            <ChevronRight size={18} color="#9CA3AF" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.row}
-            onPress={onOpenAccountHistory}
-            activeOpacity={0.75}
-          >
-            <View style={styles.rowLeft}>
-              <View style={styles.iconWrap}>
-                <History size={18} color={COLORS.primary} />
-              </View>
-              <Text style={styles.rowTitle}>Account History</Text>
             </View>
             <ChevronRight size={18} color="#9CA3AF" />
           </TouchableOpacity>
@@ -379,49 +363,73 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
       </Modal>
 
-      {/* Terms & Conditions / Privacy Policy Modal */}
+      {/* Terms & Conditions / Privacy Policy Full-Page View */}
       <Modal
         visible={Boolean(legalDocModal)}
-        transparent
         animationType="slide"
         onRequestClose={() => setLegalDocModal(null)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { maxHeight: '85%' }]}>
-            {(() => {
-              const doc =
-                legalDocModal === 'privacy'
-                  ? INFOVAULT_PRIVACY_POLICY
-                  : INFOVAULT_TERMS_AND_CONDITIONS;
-              return (
-                <>
-                  <View style={styles.modalHeader}>
-                    <View>
-                      <Text style={styles.modalTitle}>{doc.title}</Text>
-                      <Text style={styles.rowSub}>
-                        Last Updated: {doc.lastUpdated}
-                      </Text>
-                    </View>
-                    <TouchableOpacity onPress={() => setLegalDocModal(null)}>
-                      <X size={20} color="#111827" />
-                    </TouchableOpacity>
+        {(() => {
+          const doc =
+            legalDocModal === 'privacy'
+              ? INFOVAULT_PRIVACY_POLICY
+              : INFOVAULT_TERMS_AND_CONDITIONS;
+          return (
+            <View style={styles.screen}>
+              <View
+                style={[styles.header, { paddingTop: Math.max(insets.top, 14) }]}
+              >
+                <TouchableOpacity
+                  onPress={() => setLegalDocModal(null)}
+                  style={styles.backBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back to Settings"
+                >
+                  <ArrowLeft size={20} color={COLORS.textPrimary} />
+                </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.headerTitle}>{doc.title}</Text>
+                  <Text style={styles.headerSub} numberOfLines={1}>
+                    {doc.subtitle} • Last Updated: {doc.lastUpdated}
+                  </Text>
+                </View>
+              </View>
+
+              <ScrollView
+                contentContainerStyle={[
+                  styles.scrollContent,
+                  { paddingBottom: Math.max(insets.bottom, 24) + 20 },
+                ]}
+                showsVerticalScrollIndicator={false}
+              >
+                <View style={styles.legalHeroCard}>
+                  <View style={styles.legalHeroIconWrap}>
+                    {legalDocModal === 'privacy' ? (
+                      <Shield size={20} color={COLORS.primary} />
+                    ) : (
+                      <FileText size={20} color={COLORS.primary} />
+                    )}
                   </View>
-                  <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingBottom: 12 }}
-                  >
-                    {doc.sections.map((sec) => (
-                      <View key={sec.heading} style={{ gap: 4 }}>
-                        <Text style={styles.legalHeading}>{sec.heading}</Text>
-                        <Text style={styles.legalBody}>{sec.body}</Text>
-                      </View>
-                    ))}
-                  </ScrollView>
-                </>
-              );
-            })()}
-          </View>
-        </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.legalHeroTitle}>{doc.title}</Text>
+                    <Text style={styles.legalHeroSub}>
+                      {appName} • Last Updated {doc.lastUpdated}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.legalCardList}>
+                  {doc.sections.map((sec) => (
+                    <View key={sec.heading} style={styles.legalSectionCard}>
+                      <Text style={styles.legalHeading}>{sec.heading}</Text>
+                      <Text style={styles.legalBody}>{sec.body}</Text>
+                    </View>
+                  ))}
+                </View>
+              </ScrollView>
+            </View>
+          );
+        })()}
       </Modal>
     </View>
   );
@@ -449,7 +457,12 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary },
   headerSub: { fontSize: 12.5, color: COLORS.textSecondary, marginTop: 2 },
-  scrollContent: { padding: SPACING.md },
+  scrollContent: {
+    padding: SPACING.md,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
   sectionLabel: {
     fontSize: 12,
     fontWeight: '800',
@@ -556,6 +569,48 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   modalPrimaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  legalHeading: { fontSize: 13.5, fontWeight: '800', color: '#111827' },
-  legalBody: { fontSize: 12.5, color: '#4B5563', lineHeight: 18 },
+  legalHeroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    padding: 14,
+    marginBottom: 12,
+    ...SHADOWS.subtle,
+  },
+  legalHeroIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legalHeroTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  legalHeroSub: {
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  legalCardList: {
+    gap: 10,
+  },
+  legalSectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: 14,
+    gap: 6,
+    ...SHADOWS.subtle,
+  },
+  legalHeading: { fontSize: 14, fontWeight: '800', color: COLORS.textPrimary },
+  legalBody: { fontSize: 13, color: '#4B5563', lineHeight: 20 },
 });

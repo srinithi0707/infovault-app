@@ -42,11 +42,11 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
         <div className="login-brand">
           <img
             src="/storemate-logo.jpg"
-            alt="InfoVault Logo"
+            alt="UPM APP Logo"
             className="login-logo"
           />
           <h1 className="login-title">
-            <span style={{ color: '#FF6900' }}>Info</span>Vault Admin
+            <span style={{ color: '#FF6900' }}>UPM</span> APP Admin
           </h1>
           <p className="login-subtitle">
             Authorized Administrator Sign In

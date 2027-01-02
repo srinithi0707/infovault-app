@@ -1,7 +1,8 @@
 export interface PortfolioMemoryItem {
   id: string;
-  imageUrl: string;
+  imageUrl?: string;
   title?: string;
+  year?: string;
   description?: string;
 }
 
@@ -32,6 +33,21 @@ export function isFriendsOrTeamsCategory(
 export function isCompanyCategory(category?: string | null): boolean {
   const c = (category || '').trim().toLowerCase();
   return c === 'companies' || c === 'company';
+}
+
+export function isFamilyCategory(category?: string | null): boolean {
+  const c = (category || '').trim().toLowerCase();
+  return c === 'family';
+}
+
+export function isFitnessCategory(category?: string | null): boolean {
+  const c = (category || '').trim().toLowerCase();
+  return c === 'fitness persons' || c === 'fitness' || c === 'fitness-persons';
+}
+
+export function isLawyerCategory(category?: string | null): boolean {
+  const c = (category || '').trim().toLowerCase();
+  return c === 'lawyer' || c === 'lawyers' || c === 'advocate';
 }
 
 export function parseStartDateInput(raw?: string | null): Date | null {

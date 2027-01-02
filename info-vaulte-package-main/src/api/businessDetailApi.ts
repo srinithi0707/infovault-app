@@ -122,15 +122,25 @@ async function req<T>(
   return data;
 }
 
-export function fetchFullBusinessProfile(
+const fullBusinessClientCache = new Map<string, { data: FullBusinessResponse; expiresAt: number }>();
+
+export async function fetchFullBusinessProfile(
   businessId: string,
   token?: string | null
-) {
-  return req<FullBusinessResponse>(
+): Promise<FullBusinessResponse> {
+  const key = `${businessId}:${token ? 'auth' : 'pub'}`;
+  const now = Date.now();
+  const cached = fullBusinessClientCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+  const data = await req<FullBusinessResponse>(
     `/api/businesses/${encodeURIComponent(businessId)}/full`,
     { method: 'GET' },
     token
   );
+  fullBusinessClientCache.set(key, { data, expiresAt: now + 30_000 });
+  return data;
 }
 
 export function updateBusinessAbout(

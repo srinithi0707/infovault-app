@@ -95,7 +95,7 @@ export const LikesProvider: React.FC<{ children: React.ReactNode }> = ({
         notifyModal({
           kind: 'info',
           title: 'Login Required',
-          message: 'Please sign in to your InfoVault account to like this card.',
+          message: 'Please sign in to your UPM App account to like this card.',
         });
         return;
       }
@@ -136,7 +136,7 @@ export const LikesProvider: React.FC<{ children: React.ReactNode }> = ({
         notifyModal({
           kind: 'info',
           title: 'Login Required',
-          message: 'Please sign in to your InfoVault account to like this card.',
+          message: 'Please sign in to your UPM App account to like this card.',
         });
         return;
       }

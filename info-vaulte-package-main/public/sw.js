@@ -1,10 +1,10 @@
-/* InfoVault PWA Service Worker
+/* UPM App PWA Service Worker
  * - Never caches /api/* requests, authenticated requests, or non-GET requests.
  * - Network-first for HTML navigation so app updates arrive immediately.
  * - Stale-while-revalidate for static bundles and icon assets.
  */
 
-const CACHE_NAME = 'infovault-pwa-static-v4';
+const CACHE_NAME = 'upm-pwa-static-v4';
 const SHELL_ASSETS = [
   '/app/',
   '/manifest.json',

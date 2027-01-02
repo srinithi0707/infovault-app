@@ -14,6 +14,7 @@ import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ALL_DISTRICTS_OPTION, LAUNCH_DISTRICTS } from '../data/districts';
 import { useEliteMode } from '../context/EliteModeContext';
+import { useLocationBranding } from '../context/LocationBrandingContext';
 import { useLanguage } from '../context/LanguageContext';
 import { COLORS, getHeaderTopPadding, RADIUS, SHADOWS, SPACING } from '../theme/theme';
 
@@ -38,6 +39,7 @@ export const TopHeader: React.FC<TopHeaderProps> = React.memo(function TopHeader
   const { width } = useWindowDimensions();
   const isSmall = width < 360;
   const { isEliteMode } = useEliteMode();
+  const { primaryWord, secondaryWord } = useLocationBranding();
   const { t } = useLanguage();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -86,15 +88,20 @@ export const TopHeader: React.FC<TopHeaderProps> = React.memo(function TopHeader
         <View style={styles.brandRow}>
           <View style={styles.logoBadge}>
             <Image
-              source={require('../../assets/infovault-logo.png')}
+              source={require('../../assets/upm-logo.png')}
               style={styles.logoBadgeImg}
               resizeMode="contain"
             />
           </View>
           <View style={styles.brandWrap}>
-            <Text style={[styles.brandText, isSmall && { fontSize: 19 }]} numberOfLines={1}>
-              <Text style={styles.brandStore}>INFO</Text>
-              <Text style={styles.brandMate}>VAULT</Text>
+            <Text
+              style={[styles.brandText, isSmall && { fontSize: 18 }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
+              <Text style={styles.brandStore}>{primaryWord} </Text>
+              <Text style={styles.brandMate}>{secondaryWord}</Text>
             </Text>
             <View style={styles.brandAccentLine} />
             <Text

@@ -9,7 +9,7 @@ import {
 import { Share, Smartphone, X } from 'lucide-react-native';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
-const DISMISS_STORAGE_KEY = 'infovault_ios_pwa_dismissed_v1';
+const DISMISS_STORAGE_KEY = 'UPM APP_ios_pwa_dismissed_v1';
 
 function shouldShowIosPwaBanner(): boolean {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
@@ -57,7 +57,7 @@ export const IosPwaInstallBanner: React.FC = () => {
             <Smartphone size={18} color={COLORS.primary} />
           </View>
           <View style={styles.textBlock}>
-            <Text style={styles.title}>Install InfoVault on iPhone</Text>
+            <Text style={styles.title}>Install UPM APP on iPhone</Text>
             <Text style={styles.subtitle}>
               Add to your Home Screen for a full-screen app experience.
             </Text>
@@ -92,7 +92,7 @@ export const IosPwaInstallBanner: React.FC = () => {
               2. Scroll down and tap <Text style={styles.bold}>Add to Home Screen</Text>.
             </Text>
             <Text style={styles.stepText}>
-              3. Tap <Text style={styles.bold}>Add</Text> to launch InfoVault from your Home Screen.
+              3. Tap <Text style={styles.bold}>Add</Text> to launch UPM APP from your Home Screen.
             </Text>
           </View>
         ) : null}

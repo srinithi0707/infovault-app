@@ -30,11 +30,13 @@ import { COLORS, RADIUS, SHADOWS, SPACING } from '../theme/theme';
 import {
   BrandSocialIcon,
   GoogleMapsPinIcon,
+  SOCIAL_PLATFORM_META,
   SocialPlatform,
   TelephoneHandsetIcon,
   WhatsAppWhiteIcon,
 } from './BrandSocialIcons';
 import { ReviewsSection } from './ReviewsSection';
+import { LikeButton } from './LikeButton';
 
 export interface ProfileInfoRow {
   label: string;
@@ -108,6 +110,7 @@ export const UniversalProfileDetailLayout: React.FC<
   const { accessToken } = useAuth();
 
   const [bannerIndex, setBannerIndex] = useState(0);
+  const [aboutExpanded, setAboutExpanded] = useState(false);
   const [reviewSummary, setReviewSummary] = useState<ProfileReviewSummary | null>(
     null
   );
@@ -306,20 +309,27 @@ export const UniversalProfileDetailLayout: React.FC<
                 </TouchableOpacity>
               ) : null}
             </View>
-            {badgeText ? (
-              <View style={styles.badgePill}>
-                <Text style={styles.badgeText}>{badgeText}</Text>
-              </View>
-            ) : null}
           </View>
 
-          {/* 3. PROFILE NAME & CATEGORY */}
+          {/* 3. PROFILE NAME, CATEGORY & CLEAN LIKE BUTTON */}
           <View style={styles.identityBlock}>
-            <Text style={styles.profileName}>{name}</Text>
-            {categoryLabel ? (
-              <Text style={styles.categoryLabel}>{categoryLabel}</Text>
-            ) : null}
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.profileName}>{name}</Text>
+                {categoryLabel ? (
+                  <Text style={styles.categoryLabel}>{categoryLabel}</Text>
+                ) : null}
+                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+                {badgeText ? (
+                  <View style={[styles.badgePill, { alignSelf: 'flex-start', marginTop: 6 }]}>
+                    <Text style={styles.badgeText}>{badgeText}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ paddingTop: 2, flexShrink: 0 }}>
+                <LikeButton cardId={targetId} cardType={profileType} variant="corner" inline toggleable />
+              </View>
+            </View>
 
             {/* 4. RATING AND REVIEW SUMMARY */}
             <View style={styles.ratingRow}>
@@ -356,7 +366,29 @@ export const UniversalProfileDetailLayout: React.FC<
           {about || visibleInfoRows.length > 0 ? (
             <View style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>About</Text>
-              {about ? <Text style={styles.aboutText}>{about}</Text> : null}
+              {about ? (
+                <View style={{ gap: 6 }}>
+                  <Text
+                    style={styles.aboutText}
+                    numberOfLines={aboutExpanded ? undefined : 4}
+                  >
+                    {about}
+                  </Text>
+                  {about.trim().length > 220 ? (
+                    <TouchableOpacity
+                      onPress={() => setAboutExpanded((prev) => !prev)}
+                      activeOpacity={0.75}
+                      style={styles.readMoreBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={aboutExpanded ? 'Read less' : 'Read more'}
+                    >
+                      <Text style={styles.readMoreText}>
+                        {aboutExpanded ? 'Read Less' : 'Read More'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ) : null}
               {visibleInfoRows.length > 0 ? (
                 <View style={styles.infoGrid}>
                   {visibleInfoRows.map((row, idx) => (
@@ -457,22 +489,81 @@ export const UniversalProfileDetailLayout: React.FC<
             </View>
           ) : null}
 
-          {/* 7. SOCIAL MEDIA SECTION */}
+          {/* 7. SOCIAL MEDIA ACCOUNTS SECTION */}
           {visibleSocials.length > 0 ? (
             <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Social Media</Text>
+              <Text style={styles.sectionTitle}>Social Media Accounts</Text>
               <View style={styles.socialRow}>
-                {visibleSocials.map((s) => (
-                  <TouchableOpacity
-                    key={`${s.platform}_${s.url}`}
-                    style={styles.socialBtn}
-                    onPress={() => openExternalUrl(s.url)}
-                    activeOpacity={0.8}
-                    accessibilityLabel={s.platform}
-                  >
-                    <BrandSocialIcon platform={s.platform} size={22} />
-                  </TouchableOpacity>
-                ))}
+                {visibleSocials.map((s) => {
+                  const meta = SOCIAL_PLATFORM_META[s.platform];
+                  const label = meta?.label || s.platform;
+                  const brandStyleMap: Record<
+                    SocialPlatform,
+                    { bg: string; fg: string; border?: string }
+                  > = {
+                    instagram: { bg: '#E1306C', fg: '#FFFFFF' },
+                    facebook: { bg: '#1877F2', fg: '#FFFFFF' },
+                    youtube: { bg: '#FF0000', fg: '#FFFFFF' },
+                    whatsapp: { bg: '#25D366', fg: '#FFFFFF' },
+                    x: { bg: '#111827', fg: '#FFFFFF' },
+                    linkedin: { bg: '#0A66C2', fg: '#FFFFFF' },
+                    telegram: { bg: '#229ED9', fg: '#FFFFFF' },
+                    snapchat: { bg: '#FFFC00', fg: '#111827', border: '#EAB308' },
+                    threads: { bg: '#111827', fg: '#FFFFFF' },
+                    pinterest: { bg: '#E60023', fg: '#FFFFFF' },
+                    website: { bg: '#F3F4F6', fg: '#1F2937', border: '#D1D5DB' },
+                  };
+                  const theme = brandStyleMap[s.platform] || {
+                    bg: '#F3F4F6',
+                    fg: '#1F2937',
+                    border: '#D1D5DB',
+                  };
+
+                  if (s.platform === 'instagram') {
+                    return (
+                      <TouchableOpacity
+                        key={`${s.platform}_${s.url}`}
+                        onPress={() => openExternalUrl(s.url)}
+                        activeOpacity={0.82}
+                        accessibilityLabel={label}
+                        style={styles.socialGradientWrap}
+                      >
+                        <LinearGradient
+                          colors={['#833AB4', '#E1306C', '#F77737']}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={styles.socialBtn}
+                        >
+                          <BrandSocialIcon platform="instagram" size={19} color="#FFFFFF" />
+                          <Text style={[styles.socialLabel, { color: '#FFFFFF' }]}>
+                            {label}
+                          </Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    );
+                  }
+
+                  return (
+                    <TouchableOpacity
+                      key={`${s.platform}_${s.url}`}
+                      style={[
+                        styles.socialBtn,
+                        {
+                          backgroundColor: theme.bg,
+                          borderColor: theme.border || theme.bg,
+                        },
+                      ]}
+                      onPress={() => openExternalUrl(s.url)}
+                      activeOpacity={0.82}
+                      accessibilityLabel={label}
+                    >
+                      <BrandSocialIcon platform={s.platform} size={19} color={theme.fg} />
+                      <Text style={[styles.socialLabel, { color: theme.fg }]}>
+                        {label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </View>
           ) : null}
@@ -675,10 +766,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   profileName: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
     color: COLORS.textPrimary,
-    lineHeight: 28,
+    lineHeight: 27,
+    flexShrink: 1,
   },
   categoryLabel: {
     fontSize: 14,
@@ -727,6 +819,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: COLORS.textSecondary,
+  },
+  readMoreBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+  },
+  readMoreText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   infoGrid: {
     gap: 8,
@@ -800,14 +901,25 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
+  socialGradientWrap: {
+    borderRadius: 14,
+    overflow: 'hidden',
+    ...SHADOWS.subtle,
+  },
   socialBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 40,
+    borderRadius: 14,
+    borderWidth: 1,
+    ...SHADOWS.subtle,
+  },
+  socialLabel: {
+    fontSize: 13,
+    fontWeight: '800',
   },
 });

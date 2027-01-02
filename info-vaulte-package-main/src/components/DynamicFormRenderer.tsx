@@ -28,6 +28,7 @@ interface DynamicFormRendererProps {
   onChange: (fieldKey: string, val: unknown) => void;
   accessToken: string | null;
   uploadFolder: 'business-profiles' | 'portfolio-profiles';
+  hideProducts?: boolean;
   onError?: (msg: string) => void;
 }
 
@@ -37,6 +38,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   onChange,
   accessToken,
   uploadFolder,
+  hideProducts = false,
   onError,
 }) => {
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
@@ -285,6 +287,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
 
         if (field.fieldType === 'project' || field.fieldKey === 'projects') {
           if (uploadFolder === 'business-profiles') {
+            if (hideProducts) return null;
             const prods = Array.isArray(values.products)
               ? (values.products as DraftProductItem[])
               : [];

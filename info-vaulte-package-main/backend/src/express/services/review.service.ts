@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { prisma } from '../config/prisma';
 import { AppError } from '../middleware/error.middleware';
 import { clearHomeCache } from './home.service';
+import { recalculateTargetEngagement } from './ranking.service';
 
 export interface ProfileReviewRow {
   id: string;
@@ -206,6 +207,7 @@ export async function createProfileReview(
   );
 
   clearHomeCache();
+  void recalculateTargetEngagement(targetId).catch(() => {});
   return listProfileReviews(targetId, userId);
 }
 

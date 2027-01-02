@@ -24,7 +24,6 @@ import { CategoryGrid } from '../components/CategoryGrid';
 import { ErrorRetryCard } from '../components/ErrorRetryCard';
 import { ListingCard } from '../components/ListingCard';
 import { LocationSelector } from '../components/LocationSelector';
-import { MenuCategoryIcon } from '../components/MenuCategoryIcon';
 import { SearchBar } from '../components/SearchBar';
 import {
   BannerSkeleton,
@@ -37,7 +36,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEliteMode } from '../context/EliteModeContext';
 import { ALL_DISTRICTS_OPTION, isAllowedLaunchLocation } from '../data/districts';
 import { extractSocialLinksMap } from '../utils/socialLinks';
-import { HOME_HORIZONTAL_SHORTCUTS } from '../data/homeShortcuts';
 import { AppLanguage, TRANSLATIONS } from '../i18n/translations';
 import { COLORS, getBottomNavPadding, RADIUS, SHADOWS, SPACING } from '../theme/theme';
 import { BannerItem, ListingItem, ListingKind } from '../types';
@@ -74,7 +72,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onPressNotifications,
   onPressSettings,
   onSelectCategory,
-  onSelectSubcategoryShortcut,
+  onSelectSubcategoryShortcut: _onSelectSubcategoryShortcut,
   onPressViewAllCategories,
   onSelectListing,
   onSelectBusinessProfile,
@@ -320,40 +318,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       ) : (
         <>
           <BannerSwiper onPressBanner={handlePressBanner} />
-
-          {/* Expanded Horizontal Category Shortcuts */}
-          <View style={styles.shortcutsWrap}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.shortcutsRow}
-            >
-              {HOME_HORIZONTAL_SHORTCUTS.map((sc) => (
-                <TouchableOpacity
-                  key={sc.id}
-                  activeOpacity={0.8}
-                  style={styles.shortcutChip}
-                  onPress={() =>
-                    onSelectSubcategoryShortcut
-                      ? onSelectSubcategoryShortcut(sc.categoryId, sc.subcategoryName)
-                      : onSelectCategory(sc.categoryId)
-                  }
-                >
-                  <MenuCategoryIcon
-                    name={sc.icon}
-                    size={14}
-                    color={COLORS.primary}
-                  />
-                  <Text
-                    style={styles.shortcutText}
-                    numberOfLines={1}
-                  >
-                    {sc.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
 
           {/* 4. Tamil Nadu Location Selector */}
           <LocationSelector

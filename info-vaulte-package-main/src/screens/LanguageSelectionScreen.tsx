@@ -49,17 +49,17 @@ export const LanguageSelectionScreen: React.FC<
         },
       ]}
     >
-      {/* Top Bar: InfoVault logo + 3-step indicator */}
+      {/* Top Bar: UPM APP logo + 3-step indicator */}
       <View style={styles.topRow}>
         <View style={styles.brandCol}>
           <Image
-            source={require('../../assets/infovault-logo.png')}
+            source={require('../../assets/upm-logo.png')}
             style={styles.miniLogo}
             resizeMode="contain"
           />
           <Text style={styles.brandWordmark}>
-            <Text style={styles.brandStore}>INFO</Text>
-            <Text style={styles.brandMate}>VAULT</Text>
+            <Text style={styles.brandStore}>UPM </Text>
+            <Text style={styles.brandMate}>App</Text>
           </Text>
         </View>
         <View style={styles.stepsRow}>
@@ -73,7 +73,7 @@ export const LanguageSelectionScreen: React.FC<
         <Text style={styles.stepLabel}>STEP 1 OF 3</Text>
         <Text style={styles.title}>Choose Your Language</Text>
         <Text style={styles.subtitle}>
-          Select your preferred language for InfoVault. You can change this
+          Select your preferred language for UPM App. You can change this
           anytime in Settings.
         </Text>
 

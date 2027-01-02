@@ -57,10 +57,10 @@ export const PlanPaymentModal: React.FC<PlanPaymentModalProps> = ({
   const planTitle =
     categoryLabel ||
     (isBusiness
-      ? 'InfoVault Business & Service Plan'
-      : 'InfoVault Career Portfolio Plan');
+      ? 'UPM APP Business & Service Plan'
+      : 'UPM APP Career Portfolio Plan');
   const planSubtitle = isBusiness
-    ? 'Publish your shop, service, or transport business across InfoVault with direct customer leads.'
+    ? 'Publish your shop, service, or transport business across UPM APP with direct customer leads.'
     : 'Publish your professional portfolio in Career Hub with resume download and direct recruiter contact.';
 
   const benefits = isBusiness

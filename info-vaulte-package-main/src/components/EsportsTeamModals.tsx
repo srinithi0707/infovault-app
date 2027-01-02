@@ -71,7 +71,7 @@ const CreateEsportsTeamInner: React.FC<
   const [teamLogo, setTeamLogo] = useState<string | null>(null);
   const [gameName, setGameName] = useState('');
   const [teamLeader, setTeamLeader] = useState('');
-  const [district, setDistrict] = useState('Coimbatore');
+  const [district, setDistrict] = useState('Udumalpet');
   const [location, setLocation] = useState('');
   const [contactNumber, setContactNumber] = useState(defaultPhone);
   const [instagram, setInstagram] = useState('');

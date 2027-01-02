@@ -2,17 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { API_BASE_URL } from '../config/api';
 import {
   AlertCircle,
   Check,
   Clock,
   CreditCard,
+  Crown,
   Receipt,
   RefreshCw,
   ShieldCheck,
@@ -90,7 +94,7 @@ const CategoryPaymentModalInner: React.FC<CategoryPaymentModalProps> = ({
   allowRankingOption = false,
   targetType,
   targetId,
-  fallbackLabel = 'InfoVault Listing',
+  fallbackLabel = 'UPM APP Listing',
   fallbackPriceInr = 55,
   accessToken,
   onClose,
@@ -175,13 +179,121 @@ const CategoryPaymentModalInner: React.FC<CategoryPaymentModalProps> = ({
       const order = orderRes.order;
       setLastOrderId(order.orderId);
 
-      // In live/test Razorpay mode without native SDK checkout response,
-      // verifyPaymentOrderApi requires a valid server-verified Razorpay paymentId + signature.
+      let paymentId = '';
+      let signature: string | undefined;
+
+      if (order.mode === 'sandbox') {
+        // Local dev without Razorpay keys configured
+        paymentId = `pay_${selectedMethod}_${Date.now()}`;
+        signature = 'verified_test_mode';
+      } else if (Platform.OS === 'web') {
+        // Load Razorpay Standard Checkout JS in browser
+        if (!order.razorpayKeyId) {
+          throw new Error('Razorpay key is not configured on the server.');
+        }
+        await new Promise<void>((resolve, reject) => {
+          const w = window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void; on: (evt: string, cb: (r: { error?: { description?: string } }) => void) => void } };
+          if (w.Razorpay) {
+            resolve();
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Unable to load Razorpay Checkout.'));
+          document.body.appendChild(script);
+        });
+
+        const checkoutResult = await new Promise<{
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }>((resolve, reject) => {
+          const w = window as unknown as {
+            Razorpay: new (opts: Record<string, unknown>) => {
+              open: () => void;
+              on: (evt: string, cb: (r: { error?: { description?: string; reason?: string } }) => void) => void;
+            };
+          };
+          const rzp = new w.Razorpay({
+            key: order.razorpayKeyId,
+            amount: order.amountPaise,
+            currency: order.currency || 'INR',
+            name: 'UPM App',
+            description: activeLabel,
+            order_id: order.orderId,
+            theme: { color: '#FF6900' },
+            handler: (resp: {
+              razorpay_payment_id?: string;
+              razorpay_signature?: string;
+            }) => {
+              if (!resp?.razorpay_payment_id || !resp?.razorpay_signature) {
+                reject(new Error('Incomplete payment response from Razorpay.'));
+                return;
+              }
+              resolve({
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature,
+              });
+            },
+            modal: {
+              ondismiss: () => {
+                reject(new Error('Payment cancelled by user.'));
+              },
+            },
+          });
+          rzp.on('payment.failed', (resp) => {
+            const reason =
+              resp?.error?.description || resp?.error?.reason || 'Razorpay payment failed.';
+            reject(new Error(reason));
+          });
+          rzp.open();
+        });
+        paymentId = checkoutResult.razorpay_payment_id;
+        signature = checkoutResult.razorpay_signature;
+      } else {
+        // Native Android/iOS: open server-hosted Razorpay Checkout bridge via expo-web-browser
+        const returnUrl = 'infovault://payment-callback';
+        const checkoutUrl = `${API_BASE_URL}/api/pricing/checkout/${encodeURIComponent(
+          order.orderId
+        )}?redirect_uri=${encodeURIComponent(returnUrl)}`;
+        const authResult = await WebBrowser.openAuthSessionAsync(checkoutUrl, returnUrl);
+        if (authResult.type !== 'success' || !authResult.url) {
+          await failPaymentOrderApi(
+            { orderId: order.orderId, status: 'CANCELLED', reason: 'Cancelled by user' },
+            accessToken
+          ).catch(() => {});
+          throw new Error('Payment cancelled by user.');
+        }
+        const parsed = new URL(authResult.url);
+        const st = parsed.searchParams.get('status') || '';
+        if (st === 'cancelled') {
+          await failPaymentOrderApi(
+            { orderId: order.orderId, status: 'CANCELLED', reason: 'Cancelled by user' },
+            accessToken
+          ).catch(() => {});
+          throw new Error('Payment cancelled by user.');
+        }
+        if (st === 'failed') {
+          const reason = parsed.searchParams.get('reason') || 'Razorpay payment failed.';
+          await failPaymentOrderApi(
+            { orderId: order.orderId, status: 'FAILED', reason },
+            accessToken
+          ).catch(() => {});
+          throw new Error(reason);
+        }
+        paymentId = parsed.searchParams.get('razorpay_payment_id') || '';
+        signature = parsed.searchParams.get('razorpay_signature') || '';
+        if (!paymentId || !signature) {
+          throw new Error('Payment verification details missing from Razorpay.');
+        }
+      }
+
       const verifyRes = await verifyPaymentOrderApi(
         {
           orderId: order.orderId,
-          paymentId: `pay_${selectedMethod}_${Date.now()}`,
-          signature: order.mode === 'sandbox' ? 'verified_test_mode' : undefined,
+          paymentId,
+          signature,
           paymentMethod: selectedMethod,
         },
         accessToken
@@ -253,7 +365,7 @@ const CategoryPaymentModalInner: React.FC<CategoryPaymentModalProps> = ({
           <View style={styles.header}>
             <View style={styles.headerBadge}>
               <ShieldCheck size={18} color={COLORS.primary} />
-              <Text style={styles.headerTitle}>InfoVault Secure Payment</Text>
+              <Text style={styles.headerTitle}>UPM APP Secure Payment</Text>
             </View>
             {step !== 'processing' ? (
               <TouchableOpacity onPress={handleCancel} style={styles.closeBtn}>
@@ -404,50 +516,116 @@ const CategoryPaymentModalInner: React.FC<CategoryPaymentModalProps> = ({
               ) : (
                 <View style={styles.summaryBox}>
                   {allowRankingOption && breakdown?.rankingTotalInr != null ? (
-                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
-                      <TouchableOpacity
-                        onPress={() => setSelectedMode('normal')}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 8,
-                          paddingHorizontal: 10,
-                          borderRadius: RADIUS.sm,
-                          borderWidth: 1,
-                          borderColor: selectedMode === 'normal' ? COLORS.primary : COLORS.border,
-                          backgroundColor: selectedMode === 'normal' ? '#FFF7ED' : '#FFFFFF',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: selectedMode === 'normal' ? COLORS.primary : COLORS.textPrimary }}>
-                          Normal (₹{breakdown.normalPriceInr ?? Math.round(basePaise / 100)})
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => setSelectedMode('ranking_total')}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 8,
-                          paddingHorizontal: 10,
-                          borderRadius: RADIUS.sm,
-                          borderWidth: 1,
-                          borderColor: selectedMode === 'ranking_total' ? COLORS.primary : COLORS.border,
-                          backgroundColor: selectedMode === 'ranking_total' ? '#FFF7ED' : '#FFFFFF',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: selectedMode === 'ranking_total' ? COLORS.primary : COLORS.textPrimary }}>
-                          With Ranking (₹{breakdown.rankingTotalInr})
-                        </Text>
-                      </TouchableOpacity>
+                    <View style={{ gap: 8, marginBottom: 10 }}>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TouchableOpacity
+                          onPress={() => setSelectedMode('normal')}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            paddingHorizontal: 10,
+                            borderRadius: RADIUS.md,
+                            borderWidth: selectedMode === 'normal' ? 1.8 : 1,
+                            borderColor: selectedMode === 'normal' ? COLORS.primary : COLORS.border,
+                            backgroundColor: selectedMode === 'normal' ? '#FFF7ED' : '#FFFFFF',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.4 }}>
+                            STANDARD
+                          </Text>
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: selectedMode === 'normal' ? COLORS.primary : COLORS.textPrimary, marginTop: 2 }}>
+                            NORMAL ACCESS
+                          </Text>
+                          <Text style={{ fontSize: 15, fontWeight: '900', color: COLORS.textPrimary, marginTop: 2 }}>
+                            ₹{breakdown.normalPriceInr ?? Math.round(basePaise / 100)}
+                          </Text>
+                          <Text style={{ fontSize: 10, color: COLORS.textSecondary, marginTop: 2 }}>
+                            One-time payment
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => setSelectedMode('ranking_total')}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            paddingHorizontal: 10,
+                            borderRadius: RADIUS.md,
+                            borderWidth: selectedMode === 'ranking_total' ? 1.8 : 1,
+                            borderColor: selectedMode === 'ranking_total' ? COLORS.primary : COLORS.border,
+                            backgroundColor: selectedMode === 'ranking_total' ? '#111827' : '#FFFFFF',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Crown size={11} color="#FBBF24" />
+                            <Text style={{ fontSize: 10, fontWeight: '900', color: selectedMode === 'ranking_total' ? '#FBBF24' : COLORS.primary, letterSpacing: 0.4 }}>
+                              PREMIUM
+                            </Text>
+                          </View>
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: selectedMode === 'ranking_total' ? '#FFFFFF' : COLORS.textPrimary, marginTop: 2 }}>
+                            TOP RANKING
+                          </Text>
+                          <Text style={{ fontSize: 15, fontWeight: '900', color: selectedMode === 'ranking_total' ? '#FDBA74' : COLORS.primary, marginTop: 2 }}>
+                            ₹{breakdown.rankingTotalInr}
+                          </Text>
+                          <Text style={{ fontSize: 10, color: selectedMode === 'ranking_total' ? '#D1D5DB' : COLORS.textSecondary, marginTop: 2 }}>
+                            Optional upgrade
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                      {selectedMode === 'ranking_total' || selectedMode === 'ranking_upgrade' ? (
+                        <View
+                          style={{
+                            backgroundColor: '#111827',
+                            borderWidth: 1,
+                            borderColor: '#FF6900',
+                            borderRadius: RADIUS.sm,
+                            padding: 10,
+                            gap: 3,
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                            <Crown size={13} color="#FBBF24" />
+                            <Text style={{ fontSize: 11, fontWeight: '900', color: '#FBBF24' }}>
+                              RANKING UPGRADE BENEFITS
+                            </Text>
+                          </View>
+                          <Text style={{ fontSize: 11, color: '#F9FAFB', lineHeight: 16 }}>
+                            • Priority Top Ranking placement &amp; higher visibility in your category
+                          </Text>
+                          <Text style={{ fontSize: 11, color: '#F9FAFB', lineHeight: 16 }}>
+                            • Enhanced profile prominence across local customer searches
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
                   ) : null}
+
+                  {pricingKey !== 'career_normal' ? (
+                    <View
+                      style={{
+                        backgroundColor: '#FFF7ED',
+                        borderWidth: 1,
+                        borderColor: '#FED7AA',
+                        borderRadius: RADIUS.sm,
+                        padding: 10,
+                        marginBottom: 8,
+                        gap: 2,
+                      }}
+                    >
+                      <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#EA580C', letterSpacing: 0.4 }}>
+                        LIFETIME FREE ACCESS • PAY ONCE. ENJOY FOREVER!
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#374151', lineHeight: 16 }}>
+                        One-time purchase with lifetime profile access. No monthly/yearly subscription, no recharge, and no recurring payments. Upcoming features will be FREE on official launch.
+                      </Text>
+                    </View>
+                  ) : null}
+
                   <Text style={styles.planLabel}>
                     {activeLabel}
-                    {selectedMode === 'ranking_total'
-                      ? ' (With Paid Ranking)'
-                      : selectedMode === 'ranking_upgrade'
-                        ? ' (Paid Ranking Upgrade)'
-                        : ''}
+                    {selectedMode === 'ranking_total' ? ' (With Top Ranking)' : ''}
                   </Text>
                   <View style={styles.breakdownRow}>
                     <Text style={styles.bLabel}>Base Amount</Text>
@@ -455,7 +633,7 @@ const CategoryPaymentModalInner: React.FC<CategoryPaymentModalProps> = ({
                   </View>
                   {platformFeePaise > 0 ? (
                     <View style={styles.breakdownRow}>
-                      <Text style={styles.bLabel}>InfoVault Platform Fee</Text>
+                      <Text style={styles.bLabel}>UPM APP Platform Fee</Text>
                       <Text style={styles.bVal}>{formatPaise(platformFeePaise)}</Text>
                     </View>
                   ) : null}

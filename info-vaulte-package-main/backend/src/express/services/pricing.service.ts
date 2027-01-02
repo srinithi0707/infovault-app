@@ -45,59 +45,103 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     sortOrder: 2,
   },
   {
-    key: 'tourist_bus',
-    label: 'Transport & Travels Profile Creation',
+    key: 'clubs',
+    label: 'Clubs Profile Creation',
     groupName: 'business',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
-    description: 'Publish a Transport & Travels Services profile.',
+    description: 'Publish a Club profile in UPM App.',
     sortOrder: 3,
   },
   {
     key: 'events',
     label: 'Events & Functions Profile Creation',
     groupName: 'business',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 205,
+    rankingTotalInr: 305,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
     description: 'Publish an Events & Functions profile.',
     sortOrder: 4,
   },
   {
-    key: 'clubs',
-    label: 'Club Profile Creation',
+    key: 'education',
+    label: 'Education Profile Creation',
     groupName: 'business',
-    priceInr: 155,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 195,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 60,
     creditsGranted: 0,
-    description: 'Publish a Clubs & Associations profile.',
+    description: 'Publish an Education & Institutions profile.',
     sortOrder: 5,
   },
   {
     key: 'real_estate',
-    label: 'Real Estate Profile Creation',
+    label: 'Real Estate & Construction Profile Creation',
     groupName: 'business',
     priceInr: 205,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    rankingTotalInr: 305,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
     description: 'Publish a Real Estate & Construction profile.',
     sortOrder: 6,
   },
   {
-    key: 'gym',
-    label: 'Gym / Fitness Centre Profile',
+    key: 'rooms',
+    label: 'Rooms & Hotels Profile Creation',
     groupName: 'business',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 295,
+    rankingTotalInr: 555,
+    rankingUpgradeInr: 260,
     creditsGranted: 0,
-    description: 'Publish a Gym / Fitness Centre business profile in InfoVault.',
-    sortOrder: 6,
+    description: 'Publish a Rooms, Hotels & Accommodation profile.',
+    sortOrder: 7,
+  },
+  {
+    key: 'two_wheeler_transport',
+    label: 'Two-Wheeler Transport Profile Creation',
+    groupName: 'business',
+    priceInr: 195,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 60,
+    creditsGranted: 0,
+    description: 'Publish a Two-Wheeler Transport profile.',
+    sortOrder: 8,
+  },
+  {
+    key: 'tourist_bus',
+    label: 'Transport & Travels Profile Creation',
+    groupName: 'business',
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
+    creditsGranted: 0,
+    description: 'Publish a Transport & Travels Services profile.',
+    sortOrder: 9,
+  },
+  {
+    key: 'gym',
+    label: 'Love Gym Company / Fitness Profile',
+    groupName: 'business',
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
+    creditsGranted: 0,
+    description: 'Publish a Love Gym Company / Fitness Centre profile in InfoVault.',
+    sortOrder: 10,
+  },
+  {
+    key: 'career_normal',
+    label: 'Professional / Normal Portfolio Profile',
+    groupName: 'career_hub',
+    priceInr: 555,
+    rankingTotalInr: 810,
+    rankingUpgradeInr: 255,
+    creditsGranted: 0,
+    description: 'Publish a Professional / Normal Portfolio profile.',
+    sortOrder: 10,
   },
   {
     key: 'career_it',
@@ -108,62 +152,62 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     rankingUpgradeInr: 200,
     creditsGranted: 0,
     description: 'Publish an IT Professional profile in Career Hub.',
-    sortOrder: 7,
+    sortOrder: 11,
   },
   {
     key: 'career_student',
-    label: 'Students Profile Creation',
+    label: 'School Students Profile Creation',
     groupName: 'career_hub',
     priceInr: 35,
     rankingTotalInr: 255,
     rankingUpgradeInr: 220,
     creditsGranted: 0,
-    description: 'Publish a Student profile in Career Hub.',
-    sortOrder: 8,
+    description: 'Publish a School Student profile in Career Hub.',
+    sortOrder: 12,
   },
   {
     key: 'career_college',
-    label: 'College Profile Creation',
+    label: 'College Students Profile Creation',
     groupName: 'career_hub',
     priceInr: 35,
     rankingTotalInr: 255,
     rankingUpgradeInr: 220,
     creditsGranted: 0,
-    description: 'Publish a College profile in Career Hub.',
-    sortOrder: 9,
+    description: 'Publish a College Student profile in Career Hub.',
+    sortOrder: 13,
   },
   {
     key: 'career_esports_player',
-    label: 'Individual eSports Player Profile',
+    label: 'Esports Players Profile Creation',
     groupName: 'career_hub',
     priceInr: 35,
     rankingTotalInr: 255,
     rankingUpgradeInr: 220,
     creditsGranted: 0,
     description: 'Publish an individual eSports Player profile.',
-    sortOrder: 10,
+    sortOrder: 14,
   },
   {
     key: 'career_esports_team',
-    label: 'eSports Team Creation',
+    label: 'Esports Teams Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
     description: 'Publish 1 eSports Team Profile covering up to 5 linked players.',
-    sortOrder: 11,
+    sortOrder: 15,
   },
   {
     key: 'career_influencer',
-    label: 'Influencers & Digital Marketing Profile',
+    label: 'Influencers / YouTubers Profile Creation',
     groupName: 'career_hub',
-    priceInr: 55,
-    rankingTotalInr: 255,
-    rankingUpgradeInr: 200,
+    priceInr: 295,
+    rankingTotalInr: 305,
+    rankingUpgradeInr: 10,
     creditsGranted: 0,
-    description: 'Publish an Influencers & Digital Marketing profile.',
-    sortOrder: 12,
+    description: 'Publish an Influencers / YouTubers profile.',
+    sortOrder: 16,
   },
   {
     key: 'career_photography',
@@ -207,7 +251,7 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     rankingUpgradeInr: 150,
     creditsGranted: 0,
     description: 'Publish a Sports Team profile in Career Hub.',
-    sortOrder: 14,
+    sortOrder: 17,
   },
   {
     key: 'career_sports',
@@ -225,8 +269,8 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     label: 'Career Profile Creation',
     groupName: 'career_hub',
     priceInr: 55,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 200,
     creditsGranted: 0,
     description: 'Publish a Career Hub profile.',
     sortOrder: 16,
@@ -235,31 +279,31 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     key: 'career_portfolio',
     label: 'Portfolio Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 55,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 200,
     creditsGranted: 0,
     description: 'Publish a Professional / Portfolio profile.',
     sortOrder: 16,
   },
   {
     key: 'career_couples',
-    label: 'Couples Profile Creation',
+    label: 'Love / Couples Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
-    description: 'Publish a Couples profile in Career Hub.',
+    description: 'Publish a Love / Couples profile in Career Hub.',
     sortOrder: 16,
   },
   {
     key: 'career_friends',
     label: 'Friends Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
     description: 'Publish a Friends group profile (up to 5 members) in Career Hub.',
     sortOrder: 16,
@@ -268,9 +312,9 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     key: 'career_teams',
     label: 'Teams Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
     creditsGranted: 0,
     description: 'Publish a Teams profile (up to 15 members) in Career Hub.',
     sortOrder: 16,
@@ -279,23 +323,67 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     key: 'career_companies',
     label: 'Companies Profile Creation',
     groupName: 'career_hub',
-    priceInr: 105,
-    rankingTotalInr: null,
-    rankingUpgradeInr: null,
+    priceInr: 55,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 200,
     creditsGranted: 0,
     description: 'Publish a Company profile in Career Hub.',
     sortOrder: 16,
   },
   {
+    key: 'career_family',
+    label: 'Family Profile Creation',
+    groupName: 'career_hub',
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
+    creditsGranted: 0,
+    description: 'Publish a Family profile with Family Story in Career Hub.',
+    sortOrder: 18,
+  },
+  {
+    key: 'career_fitness',
+    label: 'Fitness Persons Profile Creation',
+    groupName: 'career_hub',
+    priceInr: 155,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 100,
+    creditsGranted: 0,
+    description: 'Publish a Fitness Persons profile in Career Hub.',
+    sortOrder: 19,
+  },
+  {
+    key: 'career_lawyer',
+    label: 'Lawyer Profile Creation',
+    groupName: 'career_hub',
+    priceInr: 55,
+    rankingTotalInr: 255,
+    rankingUpgradeInr: 200,
+    creditsGranted: 0,
+    description: 'Publish a Lawyer profile in Career Hub.',
+    sortOrder: 16,
+  },
+  {
+    key: 'poster_package_single',
+    label: 'Single Poster Package',
+    groupName: 'poster_package',
+    priceInr: 10,
+    rankingTotalInr: null,
+    rankingUpgradeInr: null,
+    creditsGranted: 1,
+    description: '1 image poster upload credit.',
+    sortOrder: 20,
+  },
+  {
     key: 'poster_package_10',
-    label: '10 Posters / Images Package',
+    label: '10 Posters Package',
     groupName: 'poster_package',
     priceInr: 55,
     rankingTotalInr: null,
     rankingUpgradeInr: null,
     creditsGranted: 10,
     description: '10 image poster upload credits (1 credit deducted per published poster).',
-    sortOrder: 17,
+    sortOrder: 21,
   },
   {
     key: 'emergency_general',
@@ -305,8 +393,19 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     rankingTotalInr: 225,
     rankingUpgradeInr: 120,
     creditsGranted: 0,
-    description: 'Publish an Emergency service profile (Police, Fire, Hospital, Blood Bank, Emergency Service).',
-    sortOrder: 18,
+    description: 'Publish an Emergency service profile (Police, Fire, Blood Bank, Emergency Service).',
+    sortOrder: 22,
+  },
+  {
+    key: 'emergency_hospital',
+    label: 'Hospitals Profile',
+    groupName: 'business',
+    priceInr: 105,
+    rankingTotalInr: 225,
+    rankingUpgradeInr: 120,
+    creditsGranted: 0,
+    description: 'Publish a Hospital profile.',
+    sortOrder: 23,
   },
   {
     key: 'emergency_ambulance',
@@ -317,7 +416,7 @@ export const DEFAULT_CATEGORY_PRICES: CategoryPriceSeed[] = [
     rankingUpgradeInr: 200,
     creditsGranted: 0,
     description: 'Publish an Ambulance emergency service profile.',
-    sortOrder: 19,
+    sortOrder: 24,
   },
   {
     key: 'tourist_photo_10',
@@ -357,13 +456,22 @@ export async function ensurePricingTables(): Promise<void> {
     if ((colCheck[0]?.cnt ?? 0) >= 4) {
       const priceCnt = await prisma
         .$queryRawUnsafe<{ cnt: number }[]>(
-          `SELECT COUNT(*)::int AS "cnt" FROM "AppCategoryPricing" WHERE "key" = 'shops' AND "priceInr" = 55`
+          `SELECT COUNT(*)::int AS "cnt"
+           FROM "AppCategoryPricing"
+           WHERE ("key" = 'clubs' AND "priceInr" = 155 AND "rankingTotalInr" = 255)
+              OR ("key" = 'real_estate' AND "priceInr" = 205 AND "rankingTotalInr" = 305)
+              OR ("key" = 'events' AND "priceInr" = 205 AND "rankingTotalInr" = 305)
+              OR ("key" = 'tourist_bus' AND "priceInr" = 155 AND "rankingTotalInr" = 255)
+              OR ("key" = 'career_sports_team' AND "priceInr" = 105 AND "rankingTotalInr" = 255)
+              OR ("key" = 'emergency_ambulance' AND "priceInr" = 155 AND "rankingTotalInr" = 355)
+              OR ("key" = 'emergency_hospital' AND "priceInr" = 105 AND "rankingTotalInr" = 225)
+              OR ("key" = 'career_normal' AND "priceInr" = 555 AND "rankingTotalInr" = 810)`
         )
         .catch(() => [{ cnt: 0 }]);
       const totalCnt = await prisma
         .$queryRawUnsafe<{ cnt: number }[]>(`SELECT COUNT(*)::int AS "cnt" FROM "AppCategoryPricing"`)
         .catch(() => [{ cnt: 0 }]);
-      if ((priceCnt[0]?.cnt ?? 0) >= 1 && (totalCnt[0]?.cnt ?? 0) >= DEFAULT_CATEGORY_PRICES.length) {
+      if ((priceCnt[0]?.cnt ?? 0) >= 8 && (totalCnt[0]?.cnt ?? 0) >= DEFAULT_CATEGORY_PRICES.length) {
         tablesReady = true;
         return;
       }
@@ -403,8 +511,8 @@ export async function ensurePricingTables(): Promise<void> {
     `);
 
     await prisma.$executeRawUnsafe(`
-      INSERT INTO "AppPlatformConfig" ("key", "platformFeePaise", "platformFeeEnabled", "taxRateBps")
-      VALUES ('default', 250, FALSE, 0)
+      INSERT INTO "AppPlatformConfig" ("key", "platformFeePaise", "platformFeeEnabled", "taxRateBps", "updatedAt")
+      VALUES ('default', 250, FALSE, 0, NOW())
       ON CONFLICT ("key") DO NOTHING;
     `);
 
@@ -599,7 +707,12 @@ export async function getCategoryPriceByKey(key: string): Promise<CategoryPriceR
 export async function adminUpdateCategoryPrice(
   adminId: string,
   key: string,
-  input: { priceInr?: number; isActive?: boolean; label?: string }
+  input: {
+    priceInr?: number;
+    rankingTotalInr?: number | null;
+    isActive?: boolean;
+    label?: string;
+  }
 ) {
   await ensurePricingTables();
   const existing = await getCategoryPriceByKey(key);
@@ -607,6 +720,14 @@ export async function adminUpdateCategoryPrice(
     typeof input.priceInr === 'number' && Number.isFinite(input.priceInr)
       ? Math.max(0, Math.round(input.priceInr))
       : existing.priceInr;
+  const nextRankingTotal =
+    input.rankingTotalInr !== undefined
+      ? input.rankingTotalInr === null
+        ? null
+        : Math.max(0, Math.round(input.rankingTotalInr))
+      : existing.rankingTotalInr ?? null;
+  const nextRankingUpgrade =
+    nextRankingTotal !== null ? Math.max(0, nextRankingTotal - nextPrice) : null;
   const nextActive =
     typeof input.isActive === 'boolean' ? input.isActive : existing.isActive;
   const nextLabel =
@@ -616,10 +737,17 @@ export async function adminUpdateCategoryPrice(
 
   await prisma.$executeRawUnsafe(
     `UPDATE "AppCategoryPricing"
-     SET "priceInr" = $2, "isActive" = $3, "label" = $4, "updatedAt" = NOW()
+     SET "priceInr" = $2,
+         "rankingTotalInr" = $3,
+         "rankingUpgradeInr" = $4,
+         "isActive" = $5,
+         "label" = $6,
+         "updatedAt" = NOW()
      WHERE "key" = $1`,
     key,
     nextPrice,
+    nextRankingTotal,
+    nextRankingUpgrade,
     nextActive,
     nextLabel
   );
@@ -868,7 +996,7 @@ export function resolvePricingAmountInr(
   const normalPriceInr = Math.max(0, Number(priceRow.priceInr || 0));
   const rankingTotalInr =
     priceRow.rankingTotalInr !== null && priceRow.rankingTotalInr !== undefined
-      ? Math.max(normalPriceInr, Number(priceRow.rankingTotalInr))
+      ? Math.max(0, Number(priceRow.rankingTotalInr))
       : null;
   const rankingUpgradeInr =
     rankingTotalInr !== null
@@ -1096,8 +1224,16 @@ export async function createPaymentOrder(
         if (rzpOrder.id) {
           razorpayOrderId = rzpOrder.id;
         }
-      } else if (ENV.NODE_ENV === 'production') {
-        throw new AppError(502, 'Unable to create Razorpay payment order.', 'RAZORPAY_ORDER_FAILED');
+      } else {
+        const errBody = await resp.text().catch(() => '');
+        console.error('[Razorpay] Order creation failed:', resp.status, errBody);
+        if (ENV.NODE_ENV === 'production') {
+          throw new AppError(
+            502,
+            'Unable to create Razorpay payment order.',
+            'RAZORPAY_ORDER_FAILED'
+          );
+        }
       }
     } catch (err) {
       if (err instanceof AppError) throw err;
@@ -1602,6 +1738,46 @@ export async function getUserPaymentById(userId: string, txId: string) {
   );
   if (!rows[0]) throw new AppError(404, 'Transaction not found.', 'NOT_FOUND');
   return rows[0];
+}
+
+export async function getCheckoutOrderForRender(orderId: string) {
+  await ensurePricingTables();
+  const rows = await prisma.$queryRawUnsafe<
+    {
+      razorpayOrderId: string;
+      categoryLabel: string;
+      amountPaise: number;
+      currency: string;
+      status: string;
+      mode: string;
+      fullName: string | null;
+      phoneNumber: string | null;
+    }[]
+  >(
+    `SELECT t."razorpayOrderId", t."categoryLabel", t."amountPaise", t."currency", t."status", t."mode",
+            u."fullName", u."phoneNumber"
+     FROM "AppPaymentTransaction" t
+     LEFT JOIN "AppUsers" u ON u."id" = t."userId"
+     WHERE t."razorpayOrderId" = $1
+     LIMIT 1`,
+    orderId
+  );
+  const row = rows[0];
+  if (!row) {
+    throw new AppError(404, 'Payment order not found.', 'ORDER_NOT_FOUND');
+  }
+  const { keyId } = getRazorpayCredentials();
+  return {
+    orderId: row.razorpayOrderId,
+    categoryLabel: row.categoryLabel,
+    amountPaise: row.amountPaise,
+    currency: row.currency || 'INR',
+    status: row.status,
+    mode: row.mode,
+    razorpayKeyId: keyId || '',
+    customerName: row.fullName || 'UPM App User',
+    customerPhone: row.phoneNumber || '',
+  };
 }
 
 export async function getOrderStatusForUser(userId: string, orderId: string) {

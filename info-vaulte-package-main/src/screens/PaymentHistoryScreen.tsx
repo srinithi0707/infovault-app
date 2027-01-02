@@ -163,7 +163,7 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Payment History</Text>
-          <Text style={styles.headerSub}>Your InfoVault transactions & receipts</Text>
+          <Text style={styles.headerSub}>Your UPM APP transactions & receipts</Text>
         </View>
       </View>
 

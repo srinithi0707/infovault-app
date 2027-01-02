@@ -114,6 +114,9 @@ export const ShopCreateEditScreen: React.FC<ShopCreateEditScreenProps> = ({
     linkedin: { url: '', isVisible: false },
     youtube: { url: '', isVisible: false },
     telegram: { url: '', isVisible: false },
+    snapchat: { url: '', isVisible: false },
+    pinterest: { url: '', isVisible: false },
+    threads: { url: '', isVisible: false },
     website: { url: '', isVisible: true },
   }));
 

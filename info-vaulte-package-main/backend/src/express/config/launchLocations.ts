@@ -11,11 +11,13 @@ export function isAllDistrict(district?: string | null): boolean {
 export function isAllowedLaunchLocation(district?: string | null): boolean {
   if (!district) return false;
   const norm = district.trim().toLowerCase();
+  if (norm === 'udumalai') return true;
   return LAUNCH_LOCATIONS.some((loc) => loc.toLowerCase() === norm);
 }
 
 export function canonicalLaunchLocation(district: string): string | null {
   const norm = district.trim().toLowerCase();
+  if (norm === 'udumalai') return 'Udumalpet';
   const match = LAUNCH_LOCATIONS.find((loc) => loc.toLowerCase() === norm);
   return match ?? null;
 }

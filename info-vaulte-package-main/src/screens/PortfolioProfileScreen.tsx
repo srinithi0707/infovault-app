@@ -34,7 +34,10 @@ import { CareerHubCreateProfileModal } from '../components/CareerHubCreateProfil
 import {
   isCompanyCategory,
   isCouplesCategory,
+  isFamilyCategory,
+  isFitnessCategory,
   isFriendsOrTeamsCategory,
+  isLawyerCategory,
 } from '../utils/portfolioCategoryHelpers';
 import { PlanPaymentModal } from '../components/PlanPaymentModal';
 import { ProfileCatalogSection } from '../components/ProfileCatalogSection';
@@ -818,7 +821,7 @@ export const PortfolioProfileScreen: React.FC<PortfolioProfileScreenProps> = ({
           <Text style={styles.headerSub}>
             {mode === 'view'
               ? `${profile?.profession || ''} • ${profile?.publicationStatus || ''}`
-              : 'One Portfolio Profile per InfoVault account'}
+              : 'One Portfolio Profile per UPM App account'}
           </Text>
         </View>
         {mode === 'view' && profile ? (
@@ -1126,7 +1129,10 @@ export const PortfolioProfileScreen: React.FC<PortfolioProfileScreenProps> = ({
               profile.category,
               profile.portfolioDetails?.subProfileType
             ) ||
-            isCompanyCategory(profile.category)) ? (
+            isCompanyCategory(profile.category) ||
+            isFamilyCategory(profile.category) ||
+            isFitnessCategory(profile.category) ||
+            isLawyerCategory(profile.category)) ? (
           <CareerHubCreateProfileModal
             visible
             editingProfile={profile}

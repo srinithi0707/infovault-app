@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Heart, ThumbsUp } from 'lucide-react-native';
+import { ThumbsUp } from 'lucide-react-native';
 import { formatLikeCount, useLikes } from '../context/LikesContext';
 import { COLORS } from '../theme/theme';
 
@@ -11,6 +11,8 @@ interface LikeButtonProps {
   variant?: 'pill' | 'corner';
   icon?: 'thumbs-up' | 'heart';
   toggleable?: boolean;
+  showCount?: boolean;
+  inline?: boolean;
 }
 
 export const LikeButton: React.FC<LikeButtonProps> = React.memo(
@@ -19,8 +21,9 @@ export const LikeButton: React.FC<LikeButtonProps> = React.memo(
     cardType = 'listing',
     compact = false,
     variant = 'pill',
-    icon = 'thumbs-up',
-    toggleable = false,
+    toggleable = true,
+    showCount = true,
+    inline = false,
   }) {
     const { counts, likedMap, ensureLoaded, likeCard, toggleLikeCard } = useLikes();
     const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -53,64 +56,42 @@ export const LikeButton: React.FC<LikeButtonProps> = React.memo(
     };
 
     const isCorner = variant === 'corner';
-    const isHeart = icon === 'heart';
-    const iconSize = isCorner ? 14 : compact ? 14 : 15;
-    const iconColor = isHeart
-      ? liked
-        ? '#EF4444'
-        : '#64748B'
-      : liked
-        ? '#FFFFFF'
-        : '#374151';
+    const iconSize = isCorner ? 18 : compact ? 16 : 20;
 
     return (
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
         <TouchableOpacity
           onPress={handlePress}
-          activeOpacity={liked && !toggleable ? 1 : 0.78}
+          activeOpacity={0.75}
           style={[
             styles.btn,
+            inline && styles.btnInline,
             compact && styles.btnCompact,
             isCorner && styles.btnCorner,
-            isHeart && styles.btnHeart,
-            liked &&
-              (isHeart
-                ? styles.btnHeartLiked
-                : isCorner
-                  ? styles.btnCornerLiked
-                  : styles.btnLiked),
           ]}
           accessibilityRole="button"
           accessibilityLabel={
             liked ? `Liked, ${formatLikeCount(count)}` : `Like, ${formatLikeCount(count)}`
           }
         >
-          {isHeart ? (
-            <Heart
-              size={iconSize}
-              color={iconColor}
-              fill={liked ? '#EF4444' : 'transparent'}
-              strokeWidth={2.3}
-            />
-          ) : (
-            <ThumbsUp
-              size={iconSize}
-              color={iconColor}
-              fill={liked ? '#FFFFFF' : 'transparent'}
-              strokeWidth={2.3}
-            />
-          )}
-          <Text
-            style={[
-              styles.text,
-              compact && styles.textCompact,
-              isCorner && styles.textCorner,
-              liked && (isHeart ? styles.textHeartLiked : styles.textLiked),
-            ]}
-            numberOfLines={1}
-          >
-            {isCorner ? count : formatLikeCount(count)}
-          </Text>
+          <ThumbsUp
+            size={iconSize}
+            color={COLORS.primary}
+            fill={liked ? COLORS.primary : 'transparent'}
+            strokeWidth={2.3}
+          />
+          {showCount ? (
+            <Text
+              style={[
+                styles.text,
+                compact && styles.textCompact,
+                liked && styles.textLiked,
+              ]}
+              numberOfLines={1}
+            >
+              {count}
+            </Text>
+          ) : null}
         </TouchableOpacity>
       </Animated.View>
     );
@@ -119,65 +100,42 @@ export const LikeButton: React.FC<LikeButtonProps> = React.memo(
 
 const styles = StyleSheet.create({
   btn: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: 'transparent',
+  },
+  btnInline: {
+    flexDirection: 'row',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
   btnCompact: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    gap: 1,
   },
   btnCorner: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    gap: 5,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  btnLiked: {
-    backgroundColor: '#F97316',
-    borderColor: '#F97316',
-  },
-  btnCornerLiked: {
-    backgroundColor: '#F97316',
-    borderColor: '#F97316',
-  },
-  btnHeart: {
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderColor: '#E2E8F0',
-  },
-  btnHeartLiked: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
   },
   text: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     color: COLORS.textPrimary,
   },
   textCompact: {
-    fontSize: 11,
-  },
-  textCorner: {
-    fontSize: 11.5,
-    fontWeight: '800',
+    fontSize: 10.5,
   },
   textLiked: {
-    color: '#FFFFFF',
-  },
-  textHeartLiked: {
-    color: '#DC2626',
+    color: COLORS.primary,
+    fontWeight: '800',
   },
 });

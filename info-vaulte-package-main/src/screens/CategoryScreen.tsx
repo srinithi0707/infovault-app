@@ -77,22 +77,47 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebouncedValue(searchQuery, 280);
   const [dbBusinesses, setDbBusinesses] = useState<BackendBusinessProfile[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const filterKey = `${category.id}:${selectedSub}:${selectedDistrict}:${debouncedSearch}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    if (page !== 1) setPage(1);
+  }
 
   useEffect(() => {
     let active = true;
     fetchHomeByCategoryApi(category.id, {
+      page,
+      limit: 20,
       subCategory: selectedSub !== 'All' ? selectedSub : undefined,
       district: selectedDistrict !== ALL_DISTRICTS_OPTION ? selectedDistrict : undefined,
       search: debouncedSearch.trim() || undefined,
     })
       .then((res) => {
-        if (active) setDbBusinesses(res.businesses || []);
+        if (!active) return;
+        const incoming = res.businesses || [];
+        setDbBusinesses((prev) =>
+          page === 1
+            ? incoming
+            : [
+                ...prev,
+                ...incoming.filter((n) => !prev.some((p) => p.id === n.id)),
+              ]
+        );
+        setTotalPages(res.pagination?.totalPages ?? 1);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingMore(false);
+      });
     return () => {
       active = false;
     };
-  }, [category.id, selectedSub, selectedDistrict, debouncedSearch]);
+  }, [category.id, selectedSub, selectedDistrict, debouncedSearch, page]);
 
   const subcategoryTabs = useMemo(() => {
     const base = category.subcategories.map((s) => s.name);
@@ -419,6 +444,22 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                   onPressView={onSelectListing}
                 />
               ))}
+              {page < totalPages ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    if (!loadingMore) {
+                      setLoadingMore(true);
+                      setPage((p) => p + 1);
+                    }
+                  }}
+                  style={[styles.resetBtn, { alignSelf: 'center', marginTop: 8 }]}
+                  disabled={loadingMore}
+                >
+                  <Text style={styles.resetText}>
+                    {loadingMore ? 'Loading...' : 'Load More'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </>
           ) : (
             <View style={styles.emptyBox}>

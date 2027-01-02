@@ -16,15 +16,24 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import {
   Briefcase,
+  Dumbbell,
+  Gamepad2,
+  GraduationCap,
+  Heart,
+  Home,
   ImagePlus,
+  Laptop,
   MapPin,
   Megaphone,
   Phone,
   Plus,
   Search,
   Share2,
+  Shield,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
+  Trophy,
   Users,
   X,
 } from 'lucide-react-native';
@@ -57,13 +66,12 @@ import { useAuth } from '../context/AuthContext';
 import { useEliteMode } from '../context/EliteModeContext';
 import { ALLOWED_POSTER_MIME_TYPES } from '../data/careerHubCategories';
 import {
-  CAREER_CATEGORY_FILTERS,
   CareerCategoryFilter,
   CareerProfile,
   CareerProfilePost,
   CareerSortOption,
 } from '../data/careerProfiles';
-import { ALL_DISTRICTS_OPTION, TAMIL_NADU_DISTRICTS } from '../data/districts';
+import { ALL_DISTRICTS_OPTION, LAUNCH_DISTRICTS } from '../data/districts';
 import { resolvePortfolioPricing } from '../data/pricingConfig';
 import {
   COLORS,
@@ -91,6 +99,68 @@ const SORT_OPTIONS: CareerSortOption[] = [
   'Recently Updated',
   'Most Relevant',
   'Location',
+];
+
+const CAREER_HUB_BOXES: {
+  key: CareerCategoryFilter;
+  label: string;
+  renderIcon: (color: string) => React.ReactNode;
+}[] = [
+  {
+    key: 'Students & College',
+    label: 'College & School',
+    renderIcon: (c) => <GraduationCap size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'IT Professionals',
+    label: 'IT Professionals',
+    renderIcon: (c) => <Laptop size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Sports Players',
+    label: 'Sports',
+    renderIcon: (c) => <Trophy size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Influencers & Digital Marketing',
+    label: 'Influencers',
+    renderIcon: (c) => <Sparkles size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Couples',
+    label: 'Couple',
+    renderIcon: (c) => <Heart size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Family',
+    label: 'Family',
+    renderIcon: (c) => <Home size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Friends',
+    label: 'Friends',
+    renderIcon: (c) => <Users size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Teams',
+    label: 'Team',
+    renderIcon: (c) => <Shield size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Fitness Persons',
+    label: 'Fitness Persons',
+    renderIcon: (c) => <Dumbbell size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'E-sports Players',
+    label: 'Esports Team',
+    renderIcon: (c) => <Gamepad2 size={20} color={c} strokeWidth={2.2} />,
+  },
+  {
+    key: 'Other Business Profiles',
+    label: 'Other Business Profiles',
+    renderIcon: (c) => <Briefcase size={20} color={c} strokeWidth={2.2} />,
+  },
 ];
 
 interface CareerPosterItem {
@@ -486,15 +556,18 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
     );
   };
 
-  const availableCategories = CAREER_CATEGORY_FILTERS;
-
   const filteredProfiles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = mappedProfiles.filter((p) => {
       if (isEliteMode && p.membershipTier !== 'vip') return false;
+      const isAllowedTown = LAUNCH_DISTRICTS.some(
+        (d) => d.toLowerCase() === (p.district || '').trim().toLowerCase()
+      );
+      if (!isAllowedTown) return false;
       if (
         selectedDistrict !== ALL_DISTRICTS_OPTION &&
-        p.district !== selectedDistrict
+        (p.district || '').trim().toLowerCase() !==
+          selectedDistrict.trim().toLowerCase()
       ) {
         return false;
       }
@@ -522,6 +595,27 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
             p.subProfileType === 'sports_team' ||
             p.subProfileType === 'esports_team';
           if (!isTeamProfile) return false;
+        } else if (selectedCategory === 'Influencers & Digital Marketing') {
+          if (
+            ![
+              'Influencers & Digital Marketing',
+              'YouTubers',
+              'Instagram Influencers',
+            ].includes(p.categoryFilter)
+          ) {
+            return false;
+          }
+        } else if (selectedCategory === 'Other Business Profiles') {
+          if (
+            ![
+              'Other Business Profiles',
+              'Professionals',
+              'Companies',
+              'Lawyer',
+            ].includes(p.categoryFilter)
+          ) {
+            return false;
+          }
         } else if (p.categoryFilter !== selectedCategory) {
           return false;
         }
@@ -539,13 +633,11 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
       return true;
     });
 
-    if (sortBy === 'Location') {
-      return [...list].sort((a, b) => a.district.localeCompare(b.district));
-    }
-    if (sortBy === 'Most Relevant') {
-      return [...list].sort((a, b) => b.experienceYears - a.experienceYears);
-    }
-    return [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return [...list].sort((a, b) => {
+      if (sortBy === 'Location') return a.district.localeCompare(b.district);
+      if (sortBy === 'Most Relevant') return b.experienceYears - a.experienceYears;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
   }, [
     mappedProfiles,
     selectedDistrict,
@@ -651,8 +743,8 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
         <LocationSelector
           selectedDistrict={selectedDistrict}
           onSelectDistrict={onSelectDistrict}
-          locations={TAMIL_NADU_DISTRICTS}
-          modalTitle="Select Tamil Nadu District"
+          locations={LAUNCH_DISTRICTS}
+          modalTitle="Select Location"
         />
 
         {activeTab === 'posters' ? (
@@ -808,24 +900,42 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
           </View>
         ) : (
         <View style={styles.sectionWrap}>
-          {/* 7 Career Hub Categories */}
+          {/* 11 Career Hub Categories — Compact Horizontal Scrollable Row */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsRow}
+            contentContainerStyle={styles.categoryScrollRow}
           >
-            {availableCategories.map((cat) => {
-              const active = selectedCategory === cat;
+            {CAREER_HUB_BOXES.map((box) => {
+              const active = selectedCategory === box.key;
               return (
                 <TouchableOpacity
-                  key={cat}
-                  onPress={() => setSelectedCategory(cat)}
-                  style={[styles.chip, active && styles.chipActive]}
+                  key={box.key}
+                  onPress={() =>
+                    setSelectedCategory(active ? 'All Professionals' : box.key)
+                  }
+                  activeOpacity={0.82}
+                  style={[
+                    styles.catBox,
+                    active && styles.catBoxActive,
+                  ]}
                 >
-                  <Text
-                    style={[styles.chipText, active && styles.chipTextActive]}
+                  <View
+                    style={[
+                      styles.catIconWrap,
+                      active && styles.catIconWrapActive,
+                    ]}
                   >
-                    {cat}
+                    {box.renderIcon(active ? '#FFFFFF' : COLORS.primary)}
+                  </View>
+                  <Text
+                    style={[
+                      styles.catBoxText,
+                      active && styles.catBoxTextActive,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {box.label}
                   </Text>
                 </TouchableOpacity>
               );
@@ -863,39 +973,6 @@ export const CareerHubScreen: React.FC<CareerHubScreenProps> = ({
               </TouchableOpacity>
             </View>
           ) : null}
-
-          {/* Category-Specific Create Profile / Create Team CTA */}
-          <TouchableOpacity
-            style={styles.ctaBanner}
-            onPress={() => {
-              if (selectedCategory === 'E-sports Players' && esportsTab === 'team') {
-                setCreateTeamOpen(true);
-                return;
-              }
-              setEditingBackendProfile(null);
-              setCreateProfileModalOpen(true);
-            }}
-            activeOpacity={0.88}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.ctaTitle}>
-                {selectedCategory === 'E-sports Players' && esportsTab === 'team'
-                  ? 'Create E-sports Team (Up to 5 Players • ₹105)'
-                  : selectedCategory === 'All Professionals'
-                  ? 'Create Career Hub Profile'
-                  : `Create ${selectedCategory} Profile`}
-              </Text>
-              <Text style={styles.ctaSub}>
-                {selectedCategory === 'E-sports Players' && esportsTab === 'team'
-                  ? 'Covers 1 Team Profile + up to 5 linked player profiles.'
-                  : 'Customize your profile & share up to 5 portrait posts across Tamil Nadu.'}
-              </Text>
-            </View>
-            <View style={styles.ctaPill}>
-              <Plus size={15} color="#FFFFFF" />
-              <Text style={styles.ctaPillText}>Create</Text>
-            </View>
-          </TouchableOpacity>
 
           {showFilters ? (
             <View style={styles.sortRow}>
@@ -1435,18 +1512,49 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   ctaPillText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
-  chipsRow: { gap: 8, paddingVertical: 2 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+  categoryScrollRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
+    paddingRight: 8,
+  },
+  catBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
-  chipTextActive: { color: '#FFFFFF' },
+  catBoxActive: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary,
+    borderWidth: 1.5,
+  },
+  catIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catIconWrapActive: {
+    backgroundColor: COLORS.primary,
+  },
+  catBoxText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#252525',
+  },
+  catBoxTextActive: {
+    color: COLORS.primary,
+    fontWeight: '800',
+  },
   sortRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   sortChip: {
     paddingHorizontal: 10,

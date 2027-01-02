@@ -11,6 +11,8 @@ import { adminRouter } from './routes/admin.routes';
 import { authRouter } from './routes/auth.routes';
 import { businessProfileRouter } from './routes/businessProfile.routes';
 import { clubRouter, myClubRouter } from './routes/club.routes';
+import { accommodationRouter, educationRouter } from './routes/eduAccom.routes';
+import { eventsRouter, realEstateRouter } from './routes/eventsRealEstate.routes';
 import { dynamicFormRouter } from './routes/dynamicForm.routes';
 import { emergencyRouter } from './routes/emergency.routes';
 import { esportsTeamRouter } from './routes/esportsTeam.routes';
@@ -20,9 +22,11 @@ import { likeRouter } from './routes/like.routes';
 import { portfolioProfileRouter } from './routes/portfolioProfile.routes';
 import { posterRouter } from './routes/poster.routes';
 import { pricingRouter } from './routes/pricing.routes';
+import { rankingRouter } from './routes/ranking.routes';
 import { reviewRouter } from './routes/review.routes';
 import { touristRouter } from './routes/tourist.routes';
 import { uploadRouter } from './routes/upload.routes';
+import { getFullBusinessProfilePublic } from './services/businessProfile.service';
 
 export function createApp() {
   const app = express();
@@ -31,17 +35,7 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: (origin, callback) => {
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        if (ENV.CORS_ORIGINS.length > 0) {
-          callback(null, ENV.CORS_ORIGINS.includes(origin));
-          return;
-        }
-        callback(null, ENV.NODE_ENV !== 'production');
-      },
+      origin: ENV.CORS_ORIGINS.length > 0 ? ENV.CORS_ORIGINS : true,
       credentials: true,
     })
   );
@@ -85,7 +79,19 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/business-profile', businessProfileRouter);
+  app.get('/api/businesses/:id/full', async (req, res, next) => {
+    try {
+      const data = await getFullBusinessProfilePublic(String(req.params.id || '').trim());
+      res.status(200).json(data);
+    } catch (err) {
+      next(err);
+    }
+  });
   app.use('/api/clubs', clubRouter);
+  app.use('/api/education', educationRouter);
+  app.use('/api/accommodations', accommodationRouter);
+  app.use('/api/events', eventsRouter);
+  app.use('/api/real-estate', realEstateRouter);
   app.use('/api/my', myClubRouter);
   app.use('/api/portfolio-profile', portfolioProfileRouter);
   app.use('/api/account-history', historyRouter);
@@ -96,6 +102,7 @@ export function createApp() {
   app.use('/api/esports-teams', esportsTeamRouter);
   app.use('/api/likes', likeRouter);
   app.use('/api/pricing', pricingRouter);
+  app.use('/api/rankings', rankingRouter);
   app.use('/api/reviews', reviewRouter);
   app.use('/api/tourist-places', touristRouter);
   app.use('/api/uploads', uploadRouter);

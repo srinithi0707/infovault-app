@@ -5,6 +5,7 @@ import {
   listClubCategories,
   listClubs,
   listMyClubs,
+  updateClubRecord,
 } from '../services/club.service';
 
 export async function getClubPricingHandler(_req: Request, res: Response) {
@@ -53,4 +54,14 @@ export async function createClubHandler(req: Request, res: Response) {
       validityDays: 365,
     },
   });
+}
+
+export async function updateClubHandler(req: Request, res: Response) {
+  const club = await updateClubRecord(
+    String(req.params.id || ''),
+    req.authUser!.id,
+    req.body || {},
+    false
+  );
+  res.json({ club });
 }

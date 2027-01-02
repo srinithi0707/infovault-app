@@ -47,6 +47,7 @@ import { SocialPlatform } from './BrandSocialIcons';
 import { useAuth } from '../context/AuthContext';
 import { ProfileCatalogSection } from './ProfileCatalogSection';
 import { UniversalProfileDetailLayout } from './UniversalProfileDetailLayout';
+import { isTaxiOrTransportCategory } from './ProductsEditorSection';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '../theme/theme';
 
 export interface BusinessFallbackData {
@@ -86,11 +87,15 @@ function cleanLocationName(raw: string): string {
 
 const ALLOWED_SOCIALS: SocialPlatform[] = [
   'instagram',
-  'telegram',
   'facebook',
   'youtube',
-  'linkedin',
+  'whatsapp',
+  'telegram',
   'x',
+  'linkedin',
+  'snapchat',
+  'pinterest',
+  'threads',
   'website',
 ];
 
@@ -107,7 +112,7 @@ export const BusinessProfileDetailView: React.FC<
   const insets = useSafeAreaInsets();
   const { user, customerToken } = useAuth();
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!fallback);
   const [error, setError] = useState<string | null>(null);
   const [business, setBusiness] = useState<FullBusinessDTO | null>(null);
   const [posts, setPosts] = useState<BusinessPostDTO[]>([]);
@@ -226,12 +231,19 @@ export const BusinessProfileDetailView: React.FC<
     business?.socialLinks ||
     fallback?.socialLinks ||
     []
-  ).filter(
-    (s) =>
-      ALLOWED_SOCIALS.includes(s.platform) &&
-      s.isVisible !== false &&
-      Boolean(s.url?.trim())
-  );
+  )
+    .map((s) => ({
+      ...s,
+      platform: (String(s.platform).toLowerCase() === 'twitter'
+        ? 'x'
+        : String(s.platform).toLowerCase()) as SocialPlatform,
+    }))
+    .filter(
+      (s) =>
+        ALLOWED_SOCIALS.includes(s.platform) &&
+        s.isVisible !== false &&
+        Boolean(s.url?.trim())
+    );
 
   const [editingMediaKind, setEditingMediaKind] = useState<'cover' | 'avatar' | null>(null);
 
@@ -601,13 +613,43 @@ export const BusinessProfileDetailView: React.FC<
         }
         onBack={onBack}
       >
-        <ProfileCatalogSection
-          mode="products"
-          profileId={businessId}
-          isOwner={isOwnerOrAdmin}
-          accessToken={activeToken}
-          whatsappNumber={displayWhatsapp}
-        />
+        {String(business?.shopCategory || fallback?.category || '')
+          .toLowerCase()
+          .includes('shop') ? (
+          <ProfileCatalogSection
+            mode="products"
+            profileId={businessId}
+            isOwner={isOwnerOrAdmin}
+            accessToken={activeToken}
+            whatsappNumber={
+              business?.whatsappNumber ||
+              business?.socialLinks?.find((s) => s.platform === 'whatsapp')?.url ||
+              fallback?.whatsapp ||
+              null
+            }
+            businessName={displayName}
+          />
+        ) : String(business?.shopCategory || fallback?.category || '')
+            .toLowerCase()
+            .includes('service') &&
+          !isTaxiOrTransportCategory(
+            business?.shopCategory,
+            fallback?.category
+          ) ? (
+          <ProfileCatalogSection
+            mode="services"
+            profileId={businessId}
+            isOwner={isOwnerOrAdmin}
+            accessToken={activeToken}
+            whatsappNumber={
+              business?.whatsappNumber ||
+              business?.socialLinks?.find((s) => s.platform === 'whatsapp')?.url ||
+              fallback?.whatsapp ||
+              null
+            }
+            businessName={displayName}
+          />
+        ) : null}
 
         {/* 6. ABOUT BUSINESS */}
         {(aboutFields.length > 0 || isOwnerOrAdmin) && (

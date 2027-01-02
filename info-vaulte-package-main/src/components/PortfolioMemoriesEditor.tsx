@@ -28,6 +28,7 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
   accessToken,
 }) => {
   const [titleInput, setTitleInput] = useState('');
+  const [yearInput, setYearInput] = useState('');
   const [descInput, setDescInput] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -75,8 +76,8 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
 
   const handleSaveMemory = () => {
     setError('');
-    if (!imageUrl) {
-      setError('Please upload a memory image first.');
+    if (!titleInput.trim() && !descInput.trim() && !imageUrl) {
+      setError('Please enter a memory title, description, or upload a photo.');
       return;
     }
     if (editingId) {
@@ -85,8 +86,9 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
           m.id === editingId
             ? {
                 ...m,
-                imageUrl,
+                imageUrl: imageUrl || undefined,
                 title: titleInput.trim() || undefined,
+                year: yearInput.trim() || undefined,
                 description: descInput.trim() || undefined,
               }
             : m
@@ -95,21 +97,23 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
       setEditingId(null);
     } else {
       if (memories.length >= MAX_MEMORIES) {
-        setError(`Maximum ${MAX_MEMORIES} memory images allowed.`);
+        setError(`Maximum ${MAX_MEMORIES} memories allowed.`);
         return;
       }
       onChange([
         ...memories,
         {
           id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          imageUrl,
+          imageUrl: imageUrl || undefined,
           title: titleInput.trim() || undefined,
+          year: yearInput.trim() || undefined,
           description: descInput.trim() || undefined,
         },
       ]);
     }
     setImageUrl('');
     setTitleInput('');
+    setYearInput('');
     setDescInput('');
   };
 
@@ -123,10 +127,12 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
 
       {memories.map((mem, idx) => (
         <View key={mem.id} style={styles.memCard}>
-          <Image source={{ uri: mem.imageUrl }} style={styles.thumb} resizeMode="cover" />
+          {mem.imageUrl ? (
+            <Image source={{ uri: mem.imageUrl }} style={styles.thumb} resizeMode="cover" />
+          ) : null}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.memTitle} numberOfLines={1}>
-              {mem.title || `Memory ${idx + 1}`}
+              {mem.title || `Memory ${idx + 1}`}{mem.year ? ` (${mem.year})` : ''}
             </Text>
             {mem.description ? (
               <Text style={styles.memDesc} numberOfLines={2}>
@@ -138,13 +144,16 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
                 onPress={() => pickAndUpload(mem.id)}
                 style={styles.smallBtn}
               >
-                <Text style={styles.smallBtnText}>Replace Photo</Text>
+                <Text style={styles.smallBtnText}>
+                  {mem.imageUrl ? 'Replace Photo' : 'Add Photo'}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
                   setEditingId(mem.id);
-                  setImageUrl(mem.imageUrl);
+                  setImageUrl(mem.imageUrl || '');
                   setTitleInput(mem.title || '');
+                  setYearInput(mem.year || '');
                   setDescInput(mem.description || '');
                 }}
                 style={styles.iconBtn}
@@ -158,6 +167,7 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
                     setEditingId(null);
                     setImageUrl('');
                     setTitleInput('');
+                    setYearInput('');
                     setDescInput('');
                   }
                 }}
@@ -183,7 +193,7 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
               <ImagePlus size={16} color={COLORS.primary} />
             )}
             <Text style={styles.uploadBtnText}>
-              {imageUrl ? 'Change Selected Image ✓' : 'Select Memory Image *'}
+              {imageUrl ? 'Change Selected Photo ✓' : 'Select Memory Photo (optional)'}
             </Text>
           </TouchableOpacity>
 
@@ -191,7 +201,14 @@ export const PortfolioMemoriesEditor: React.FC<PortfolioMemoriesEditorProps> = (
             style={styles.input}
             value={titleInput}
             onChangeText={setTitleInput}
-            placeholder="Memory Title (optional)"
+            placeholder="Memory Title (e.g. First Meeting)"
+            placeholderTextColor={COLORS.textMuted}
+          />
+          <TextInput
+            style={styles.input}
+            value={yearInput}
+            onChangeText={setYearInput}
+            placeholder="Year or Date (e.g. 2021)"
             placeholderTextColor={COLORS.textMuted}
           />
           <TextInput

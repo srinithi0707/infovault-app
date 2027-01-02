@@ -44,6 +44,8 @@ interface TouristPlacesScreenProps {
   onBack: () => void;
 }
 
+const LAUNCH_PLACE_FILTERS = ['All', 'Udumalpet', 'Palani', 'Pollachi', 'Madathukulam'] as const;
+
 export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
   district,
   onBack,
@@ -52,6 +54,9 @@ export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
   const { authStatus, accessToken } = useAuth();
   const isAuthenticated = authStatus === 'authenticated' && Boolean(accessToken);
   const token = accessToken;
+  const [activeDistrict, setActiveDistrict] = useState<string>(
+    district && district !== 'ALL' ? district : 'All'
+  );
   const [dbPlaces, setDbPlaces] = useState<TouristPlaceItem[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<TouristPlaceItem | null>(null);
   const [viewerImageUrl, setViewerImageUrl] = useState<string | null>(null);
@@ -126,7 +131,11 @@ export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/api/tourist-places?district=${encodeURIComponent(district)}`)
+    const url =
+      activeDistrict === 'All'
+        ? `${API_BASE}/api/tourist-places`
+        : `${API_BASE}/api/tourist-places?district=${encodeURIComponent(activeDistrict)}`;
+    fetch(url)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (active && Array.isArray(data?.places)) {
@@ -137,15 +146,18 @@ export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
     return () => {
       active = false;
     };
-  }, [district]);
+  }, [activeDistrict]);
 
   const places = useMemo(() => {
-    const staticMatches = VERIFIED_TOURIST_PLACES.filter(
-      (p) => p.district.toLowerCase() === district.toLowerCase()
-    );
+    const staticMatches =
+      activeDistrict === 'All'
+        ? VERIFIED_TOURIST_PLACES
+        : VERIFIED_TOURIST_PLACES.filter(
+            (p) => p.district.toLowerCase() === activeDistrict.toLowerCase()
+          );
     const seen = new Set(dbPlaces.map((p) => p.id));
     return [...dbPlaces, ...staticMatches.filter((p) => !seen.has(p.id))];
-  }, [district, dbPlaces]);
+  }, [activeDistrict, dbPlaces]);
 
   useEffect(() => {
     prefetchTouristImages(places.map((p) => p.imageUrl));
@@ -167,14 +179,50 @@ export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {district} Tourist Places
+            {activeDistrict === 'All' ? 'Tourist Places' : `${activeDistrict} Tourist Places`}
           </Text>
           <Text style={styles.headerSub}>
-            Verified destinations in {district}, Tamil Nadu
+            {activeDistrict === 'All'
+              ? 'Udumalpet, Palani, Pollachi & Madathukulam'
+              : `Verified destinations in ${activeDistrict}, Tamil Nadu`}
           </Text>
         </View>
         <View style={{ width: 36 }} />
       </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB' }}
+        contentContainerStyle={{ paddingHorizontal: SPACING.md, paddingVertical: 10, gap: 8 }}
+      >
+        {LAUNCH_PLACE_FILTERS.map((loc) => {
+          const active = activeDistrict.toLowerCase() === loc.toLowerCase();
+          return (
+            <TouchableOpacity
+              key={loc}
+              onPress={() => setActiveDistrict(loc)}
+              activeOpacity={0.8}
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 7,
+                borderRadius: 999,
+                backgroundColor: active ? COLORS.primary : '#F3F4F6',
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: '700',
+                  color: active ? '#FFFFFF' : COLORS.textPrimary,
+                }}
+              >
+                {loc === 'Udumalpet' ? 'Udumalai (Udumalpet)' : loc}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       <ScrollView
         contentContainerStyle={[
@@ -187,10 +235,10 @@ export const TouristPlacesScreen: React.FC<TouristPlacesScreenProps> = ({
           <View style={styles.emptyBox}>
             <Palmtree size={32} color={COLORS.primary} />
             <Text style={styles.emptyTitle}>
-              No verified tourist destinations listed for {district} yet.
+              No verified tourist destinations listed for {activeDistrict} yet.
             </Text>
             <Text style={styles.emptySub}>
-              Administrators can add verified tourist places for {district} from
+              Administrators can add verified tourist places for {activeDistrict} from
               the Admin Dashboard.
             </Text>
           </View>

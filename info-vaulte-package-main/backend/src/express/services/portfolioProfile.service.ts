@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Prisma, PublicationStatus } from '@prisma/client';
 import { prisma } from '../config/prisma';
+import { canonicalLaunchLocation } from '../config/launchLocations';
 import { AppError } from '../middleware/error.middleware';
 import { recordAccountHistory } from './history.service';
 import { clearHomeCache } from './home.service';
@@ -18,6 +19,7 @@ export interface CareerProfilePostRecord {
 }
 
 const VALID_CAREER_CATEGORIES = new Set([
+  'Professional / Normal Portfolio Profile',
   'IT Professionals',
   'Influencers & Digital Marketing',
   'Sports Players',
@@ -207,8 +209,19 @@ export async function createPortfolioProfile(
     resolvedCategory,
     input.portfolioDetails as Record<string, unknown> | null
   );
-  const pubStatus: PublicationStatus = input.publicationStatus || 'PUBLISHED';
-  const publishedAt = pubStatus === 'PUBLISHED' ? new Date() : null;
+  // Strict payment-before-publication: all newly created portfolio profiles start as DRAFT
+  // and are published only after server-side Razorpay verification.
+  const pubStatus: PublicationStatus = 'DRAFT';
+  const publishedAt = null;
+
+  const canonicalDistrict = canonicalLaunchLocation(input.district);
+  if (!canonicalDistrict) {
+    throw new AppError(
+      400,
+      'Location must be one of Udumalpet, Palani, Pollachi, or Madathukulam.',
+      'INVALID_LOCATION'
+    );
+  }
 
   return prisma.$transaction(async (tx) => {
     const created = await tx.appPortfolioProfile.create({
@@ -224,7 +237,7 @@ export async function createPortfolioProfile(
         whatsappNumber: input.whatsappNumber?.trim() || input.contactNumber.trim(),
         email: input.email?.trim() || null,
         location: input.location.trim(),
-        district: input.district.trim(),
+        district: canonicalDistrict,
         locality: input.locality?.trim() || null,
         profileImage: input.profileImage?.trim() || null,
         portfolioDetails: (input.portfolioDetails || {}) as Prisma.InputJsonValue,
@@ -312,7 +325,24 @@ export async function updateMyPortfolioProfile(
     input.category ?? existing.category
   );
 
-  const nextPubStatus = input.publicationStatus ?? existing.publicationStatus;
+  const requestedPubStatus = input.publicationStatus ?? existing.publicationStatus;
+  if (requestedPubStatus === 'PUBLISHED' && existing.publicationStatus !== 'PUBLISHED') {
+    const paidRows = await prisma.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT "id"::text FROM "AppPaymentTransaction"
+       WHERE "userId" = $1::uuid AND "targetId" = $2 AND "status" = 'SUCCESS' AND "verified" = TRUE
+       LIMIT 1`,
+      userId,
+      existing.id
+    ).catch(() => []);
+    if (!paidRows[0]) {
+      throw new AppError(
+        402,
+        'Payment verification is required before publishing this portfolio profile.',
+        'PAYMENT_REQUIRED'
+      );
+    }
+  }
+  const nextPubStatus = requestedPubStatus;
   const publishedAt =
     nextPubStatus === 'PUBLISHED' ? existing.publishedAt || new Date() : null;
 
@@ -337,7 +367,19 @@ export async function updateMyPortfolioProfile(
         email:
           input.email !== undefined ? input.email?.trim() || null : existing.email,
         location: input.location?.trim() ?? existing.location,
-        district: input.district?.trim() ?? existing.district,
+        district: input.district
+          ? (() => {
+              const c = canonicalLaunchLocation(input.district);
+              if (!c) {
+                throw new AppError(
+                  400,
+                  'Location must be one of Udumalpet, Palani, Pollachi, or Madathukulam.',
+                  'INVALID_LOCATION'
+                );
+              }
+              return c;
+            })()
+          : existing.district,
         locality:
           input.locality !== undefined
             ? input.locality?.trim() || null

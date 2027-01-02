@@ -87,7 +87,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
       notifyModal({
         kind: 'info',
         title: 'Login Required',
-        message: 'Please sign in to your InfoVault account to submit a review.',
+        message: 'Please sign in to your UPM APP account to submit a review.',
       });
       return;
     }
@@ -118,7 +118,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
 
       setReviews(res.reviews || []);
       setSummary(res.summary || EMPTY_SUMMARY);
-      DeviceEventEmitter.emit('infovault:reviewsUpdated', {
+      DeviceEventEmitter.emit('UPM APP:reviewsUpdated', {
         targetId,
         averageRating: res.summary?.averageRating ?? 0,
         reviewCount: res.summary?.totalReviews ?? 0,
@@ -168,7 +168,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
           const res = await deleteProfileReviewApi(rev.id, accessToken);
           setReviews(res.reviews || []);
           setSummary(res.summary || EMPTY_SUMMARY);
-          DeviceEventEmitter.emit('infovault:reviewsUpdated', {
+          DeviceEventEmitter.emit('UPM APP:reviewsUpdated', {
             targetId,
             averageRating: res.summary?.averageRating ?? 0,
             reviewCount: res.summary?.totalReviews ?? 0,

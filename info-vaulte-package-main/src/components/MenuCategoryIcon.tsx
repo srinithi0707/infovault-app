@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Ambulance,
+  Armchair,
   Award,
   Axe,
   BadgeIndianRupee,
@@ -24,6 +25,7 @@ import {
   Church,
   Clock,
   Compass,
+  Cross,
   Droplets,
   FileCheck2,
   Flame,
@@ -32,6 +34,7 @@ import {
   GraduationCap,
   Hammer,
   Handshake,
+  Headphones,
   HeartHandshake,
   HeartPulse,
   Home,
@@ -40,23 +43,30 @@ import {
   Landmark,
   Laptop,
   Lightbulb,
+  Luggage,
   Map,
   Microscope,
   Monitor,
   MoonStar,
+  Music,
+  Package,
   Paintbrush,
   Palmtree,
   PartyPopper,
+  PawPrint,
   Pill,
+  Plane,
   School,
   Scissors,
   SearchCheck,
   ShieldAlert,
   Shirt,
   ShoppingBag,
+  ShoppingBasket,
   ShoppingCart,
   Siren,
   Smartphone,
+  Snowflake,
   Sparkles,
   Sprout,
   Stethoscope,
@@ -91,6 +101,26 @@ export const MenuCategoryIcon: React.FC<MenuCategoryIconProps> = ({
       return <ShoppingBag size={size} color={color} strokeWidth={2.1} />;
     case 'shopping-cart':
       return <ShoppingCart size={size} color={color} strokeWidth={2.1} />;
+    case 'shopping-basket':
+      return <ShoppingBasket size={size} color={color} strokeWidth={2.1} />;
+    case 'paw-print':
+      return <PawPrint size={size} color={color} strokeWidth={2.1} />;
+    case 'armchair':
+      return <Armchair size={size} color={color} strokeWidth={2.1} />;
+    case 'snowflake':
+      return <Snowflake size={size} color={color} strokeWidth={2.1} />;
+    case 'music':
+      return <Music size={size} color={color} strokeWidth={2.1} />;
+    case 'headphones':
+      return <Headphones size={size} color={color} strokeWidth={2.1} />;
+    case 'plane':
+      return <Plane size={size} color={color} strokeWidth={2.1} />;
+    case 'package':
+      return <Package size={size} color={color} strokeWidth={2.1} />;
+    case 'luggage':
+      return <Luggage size={size} color={color} strokeWidth={2.1} />;
+    case 'cross':
+      return <Cross size={size} color={color} strokeWidth={2.1} />;
     case 'store':
       return <Store size={size} color={color} strokeWidth={2.1} />;
     case 'shirt':

@@ -5,10 +5,23 @@ export type ScreenRoute =
   | { name: 'category'; categoryId: string; subcategoryName?: string }
   | { name: 'subcategoryDirectory'; mainCategoryId: string }
   | { name: 'touristPlaces'; district: string }
+  | { name: 'touristTravels' }
   | { name: 'clubsMain' }
   | { name: 'clubCreateEdit'; clubId?: string }
   | { name: 'clubCategory'; clubTypeId: string; clubTypeName: string; clubTypeIcon?: string }
   | { name: 'clubDetail'; clubId: string }
+  | { name: 'educationMain' }
+  | { name: 'educationCreateEdit'; institutionId?: string; initialTypeKey?: string }
+  | { name: 'educationDetail'; institutionId: string }
+  | { name: 'accommodationMain' }
+  | { name: 'accommodationCreateEdit'; propertyId?: string; initialSubcategory?: string }
+  | { name: 'accommodationDetail'; propertyId: string }
+  | { name: 'eventsMain' }
+  | { name: 'eventCreateEdit'; providerId?: string; initialGroupKey?: string }
+  | { name: 'eventDetail'; providerId: string }
+  | { name: 'realEstateMain' }
+  | { name: 'realEstateCreateEdit'; businessId?: string; initialSection?: 'real_estate' | 'construction' }
+  | { name: 'realEstateDetail'; businessId: string }
   | { name: 'ePage'; slug: string }
   | { name: 'settings' }
   | {
@@ -22,6 +35,7 @@ export type ScreenRoute =
       profileId?: string;
     }
   | { name: 'accountHistory' }
+  | { name: 'upcomingFeatures' }
   | { name: 'paymentHistory' }
   | { name: 'manageAccounts' }
   | { name: 'emergencyForm'; profileId?: string }

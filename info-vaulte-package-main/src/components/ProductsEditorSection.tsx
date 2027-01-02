@@ -24,6 +24,20 @@ import { COLORS, RADIUS, SPACING } from '../theme/theme';
 
 export const MAX_BUSINESS_PRODUCTS = 5;
 
+export function isTaxiOrTransportCategory(
+  ...parts: (string | null | undefined)[]
+): boolean {
+  const combined = parts
+    .map((p) => String(p || '').trim().toLowerCase())
+    .join(' ');
+  return (
+    combined.includes('transport') ||
+    combined.includes('taxi') ||
+    combined.includes('travels') ||
+    combined.includes('tourist_bus')
+  );
+}
+
 export interface DraftProductItem {
   id: string;
   name: string;

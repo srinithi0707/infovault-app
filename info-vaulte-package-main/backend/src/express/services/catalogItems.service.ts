@@ -96,14 +96,39 @@ function isUuid(v: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 }
 
+function isTaxiOrTransportBusiness(
+  category?: string | null,
+  subCategory?: string | null,
+  businessCategory?: string | null
+): boolean {
+  const cat = String(category || '').trim().toLowerCase();
+  const combined = [category, subCategory, businessCategory]
+    .map((p) => String(p || '').trim().toLowerCase())
+    .join(' ');
+  return (
+    cat === 'services' ||
+    cat === 'service' ||
+    cat === 'events' ||
+    cat === 'tourist' ||
+    cat === 'education' ||
+    cat === 'clubs' ||
+    cat === 'real_estate' ||
+    combined.includes('transport') ||
+    combined.includes('taxi') ||
+    combined.includes('travels') ||
+    combined.includes('tourist_bus')
+  );
+}
+
 async function assertBusinessOwner(businessId: string, userId: string) {
   if (!isUuid(businessId)) throw new AppError(400, 'Invalid business profile ID.', 'INVALID_ID');
   const biz = await prisma.businessProfile.findUnique({
     where: { id: businessId },
-    select: { id: true, userId: true },
+    select: { id: true, userId: true, category: true, subCategory: true, businessCategory: true },
   });
   if (!biz) throw new AppError(404, 'Business profile not found.', 'NOT_FOUND');
   if (biz.userId !== userId) throw new AppError(403, 'Not authorized to modify this business.', 'FORBIDDEN');
+  return biz;
 }
 
 async function assertPortfolioOwner(portfolioId: string, userId: string) {
@@ -147,7 +172,14 @@ export async function createBusinessProduct(
   input: { name: string; priceInr: number; description?: string | null; imageUrl?: string | null }
 ) {
   await ensureCatalogTables();
-  await assertBusinessOwner(businessId, userId);
+  const biz = await assertBusinessOwner(businessId, userId);
+  if (isTaxiOrTransportBusiness(biz.category, biz.subCategory, biz.businessCategory)) {
+    throw new AppError(
+      400,
+      'Products are not supported for Taxi and Transport categories.',
+      'PRODUCT_NOT_ALLOWED_FOR_CATEGORY'
+    );
+  }
 
   const existing = await listBusinessProducts(businessId);
   if (existing.length >= MAX_CATALOG_ITEMS) {
@@ -184,7 +216,14 @@ export async function updateBusinessProduct(
   input: { name?: string; priceInr?: number; description?: string | null; imageUrl?: string | null }
 ) {
   await ensureCatalogTables();
-  await assertBusinessOwner(businessId, userId);
+  const biz = await assertBusinessOwner(businessId, userId);
+  if (isTaxiOrTransportBusiness(biz.category, biz.subCategory, biz.businessCategory)) {
+    throw new AppError(
+      400,
+      'Products are not supported for Taxi and Transport categories.',
+      'PRODUCT_NOT_ALLOWED_FOR_CATEGORY'
+    );
+  }
   if (!isUuid(productId)) throw new AppError(400, 'Invalid product ID.', 'INVALID_ID');
 
   const current = await prisma.$queryRawUnsafe<{ id: string; name: string; pricePaise: number; description: string | null; imageUrl: string | null }[]>(
@@ -227,7 +266,14 @@ export async function deleteBusinessProduct(
   userId: string
 ) {
   await ensureCatalogTables();
-  await assertBusinessOwner(businessId, userId);
+  const biz = await assertBusinessOwner(businessId, userId);
+  if (isTaxiOrTransportBusiness(biz.category, biz.subCategory, biz.businessCategory)) {
+    throw new AppError(
+      400,
+      'Products are not supported for Taxi and Transport categories.',
+      'PRODUCT_NOT_ALLOWED_FOR_CATEGORY'
+    );
+  }
   if (!isUuid(productId)) throw new AppError(400, 'Invalid product ID.', 'INVALID_ID');
   await prisma.$executeRawUnsafe(
     `DELETE FROM "AppBusinessProducts" WHERE "id" = $1::uuid AND "businessProfileId" = $2::uuid AND "userId" = $3::uuid`,

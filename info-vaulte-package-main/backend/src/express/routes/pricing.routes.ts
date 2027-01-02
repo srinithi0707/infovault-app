@@ -11,6 +11,7 @@ import {
   getPaymentBreakdownController,
   listPricingController,
   razorpayWebhookController,
+  renderRazorpayCheckoutController,
   verifyPaymentOrderController,
 } from '../controllers/pricing.controller';
 import { requireAuth } from '../middleware/auth.middleware';
@@ -20,6 +21,7 @@ export const pricingRouter = Router();
 
 pricingRouter.get('/', asyncHandler(listPricingController));
 pricingRouter.get('/breakdown/:pricingKey', asyncHandler(getPaymentBreakdownController));
+pricingRouter.get('/checkout/:orderId', asyncHandler(renderRazorpayCheckoutController));
 pricingRouter.post('/webhook', asyncHandler(razorpayWebhookController));
 
 pricingRouter.get('/my-credits', requireAuth, asyncHandler(getMyPosterCreditsController));

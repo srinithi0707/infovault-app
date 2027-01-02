@@ -1214,3 +1214,249 @@ DELETE FROM public.contact_messages WHERE email = 'itest-20261229@example.com' A
 
 ## Final Recommendation
 **SAFE TO COMMIT AND PUSH** to `https://github.com/srinithi0707/infovault-app.git` (`main`).
+
+
+---
+
+# InfoVault — Phase F: Complete Production Deployment Report
+
+**Date:** December 29, 2026  
+
+## 1. Git & GitHub (`PASSED`)
+- **Commit Hash:** `b05ad0cf5d10577723cb2d90e46316fbd2b0c5d3` (`b05ad0c`)
+- **Commit Message:** `feat: prepare Infovaulte production deployment`
+- **GitHub Push Status:** **PASSED** (`ccc8aff..b05ad0c main -> main`, `legacy-vercel-firebase` preserved at `3f33848`).
+- **Security Scan:** **PASSED** (`0` secrets, `0` `.env`/`.db` files, `certs/supabase-ca.crt` tracked).
+
+## 2. Render & Vercel Deployment Status
+- **Website Render Deployment (`infovault-website`):** **BLOCKED** — `render` CLI / `RENDER_API_KEY` not available, and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` are **NOT CONFIGURED** (`https://infovault-website.onrender.com/api/health` → `404`).
+- **Mobile Render Deployment (`infovault-mobile-api`):** **BLOCKED** (for redeploy from `main`) — `RENDER_API_KEY` and mobile `DATABASE_URL` / `AWS_*` / `CLOUDINARY_*` are not available locally. *Note:* Existing mobile backend at `https://infovalut.onrender.com/api/health` returned **`200`** (`database: "connected"`).
+- **Vercel Deployment (`https://infovault-app-lac.vercel.app/`):** **BLOCKED** — `vercel whoami` returned `login_required` (`VERCEL_TOKEN` unset). Live `/` returned **`200`**, while `/app` and `/api/health` returned **`404`** until Vercel is linked/redeployed from `main` (`b05ad0c`) and `infovault-website` is live on Render.
+
+## 3. Database & Storage Status
+- **Website Supabase PostgreSQL (`infovaulte_app`):** **READY / PASSED** (migrated, RLS + least-privilege verified, local `node dist/server.mjs` smoke tests passed).
+- **Cloudflare R2 APK Storage:** **NOT CONFIGURED** (code ready; awaiting `R2_*` credentials).
+- **Mobile Media Storage (S3/Cloudinary):** **NOT CONFIGURED** locally (awaiting Render env vars).
+
+
+---
+
+## Mobile App Folder Replacement (`InFoValut-main (2).zip` -> `info-vaulte-package-main`)
+
+- **Backup Created:** `backups/info-vaulte-package-main-backup.zip` (`324.45` MB).
+- **Replacement Source:** `C:\Users\SRINITHI\Downloads\InFoValut-main (2).zip\InFoValut-main` (`99,586` entries, no nested `.git`).
+- **Gitignore Hardening:** Added `.neon` and `backend/uploads/` to root `.gitignore` (alongside `.env*` and `backups/`).
+- **PWA `/app/` Scope Restored:** Updated `info-vaulte-package-main/public/manifest.json` (`start_url: "/app/"`, `scope: "/app/"`), `info-vaulte-package-main/public/sw.js` (`/app/` shell & fallback), and `info-vaulte-package-main/public/index.html` (`{ scope: '/app/' }`) to match root `vercel.json`.
+- **Verification:** `npm run lint`, `npm run build:vercel`, and `npm run build` all exited `0`.
+
+
+---
+
+# INFOVAULTE — COMPLETE PROJECT ARCHITECTURE & HOSTING AUDIT
+
+> **Audit Mode:** Strictly READ-ONLY. No source files modified, no packages installed, no migrations executed, no deployments triggered, no credentials exposed.  
+> **Status Legend:** `IMPLEMENTED AND VERIFIED` | `IMPLEMENTED BUT NOT VERIFIED` | `PARTIALLY IMPLEMENTED` | `NOT IMPLEMENTED` | `LEGACY / UNUSED` | `BLOCKED`
+
+---
+
+## 1. Executive Summary
+
+- **Combined Repository State:** `infovalut-main/` now holds the **download website** (React 19 + Vite 8 + Express 4 at root) unified with the **finalized Expo mobile/web app** (`info-vaulte-package-main/`, Expo SDK `~58.1.4` + React Native `0.88.2` + Express 5 + Prisma backend).
+- **What Works / Is Reusable:**
+  - **Root Website & Expo Web `/app` Integration:** `IMPLEMENTED AND VERIFIED` (`npm run lint`, `npm run build:vercel`, and `npm run build` exited `0`; `vercel.json` + `scripts/merge-expo-web.mjs` merge Expo Web into `dist/app/`).
+  - **Website Database (Supabase PostgreSQL):** `IMPLEMENTED AND VERIFIED` (8 tables migrated, `certs/supabase-ca.crt` TLS verification active, least-privilege `infovaulte_app` role verified).
+  - **Friend's Live Mobile Backend (`https://infovalut.onrender.com`):** `IMPLEMENTED AND VERIFIED` (Express 5 + Prisma + PostgreSQL, already referenced by `eas.json` and `src/config/api.ts`; can be reused temporarily or re-hosted under your own Render account).
+  - **Cloudflare R2 APK Storage (`server/storage.ts`):** `IMPLEMENTED BUT NOT VERIFIED` (code complete with Range streaming and SHA-256 verification, awaiting R2 credentials).
+- **Key Gaps & Blockers:**
+  - **`infovault-website` Render Service:** `NOT IMPLEMENTED` (not yet deployed; `vercel.json` rewrites `/api/*` to `https://infovault-website.onrender.com`).
+  - **IPA Distribution in R2:** `NOT IMPLEMENTED` (website upload/download only accepts `.apk` with `AndroidManifest.xml`).
+  - **Replaced `app.json` Settings:** `PARTIALLY IMPLEMENTED` (replacement zip overwrote `owner`, `projectId`, `ios.bundleIdentifier`, `versionCode`, and set `usesCleartextTraffic: true`).
+  - **Uncommitted Replacement Changes:** `BLOCKED` for deployment until reviewed, `app.json` reconciled, and pushed to `srinithi0707/infovault-app`.
+
+---
+
+## 2. Actual Project Architecture
+
+| Layer | Location | Technology | Status | Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| **Download Website Frontend** | `src/`, `index.html`, `vite.config.ts` | React `^19.0.1`, Vite `^8.3.0`, Tailwind CSS v4 | `IMPLEMENTED AND VERIFIED` | `package.json:17-33`, `vite.config.ts:1-50` |
+| **Download Website Backend** | `server.ts`, `server/{db,storage,security}.ts` | Express `^4.21.2`, `pg` `^8.23.1`, `@aws-sdk/client-s3` | `IMPLEMENTED AND VERIFIED` | `server.ts:1-1548`, `server/db.ts:1-399` |
+| **Expo Mobile & Web App** | `info-vaulte-package-main/src/`, `App.tsx`, `index.ts` | Expo `~58.1.4`, React Native `0.88.2`, React `19.3.0` | `IMPLEMENTED AND VERIFIED` | `info-vaulte-package-main/package.json:1-43` |
+| **Mobile API Backend (Active)** | `info-vaulte-package-main/backend/src/express/` | Express `^5.3.0`, Prisma `^6.5.0`, PostgreSQL | `IMPLEMENTED AND VERIFIED` | `info-vaulte-package-main/backend/package.json:8-13` |
+| **Mobile Admin Dashboard** | `info-vaulte-package-main/admin/` | React `^19.0.0`, Vite `^6.0.11` | `PARTIALLY IMPLEMENTED` | `info-vaulte-package-main/admin/vite.config.ts:1-15` |
+| **Mobile NestJS Backend** | `info-vaulte-package-main/backend/src/main.ts` | NestJS `^11.0.0` | `LEGACY / UNUSED` | Not built/started by `build`/`render:build`/`start` (`backend/package.json:8-15`) |
+| **Legacy Mobile SQLite Server** | `info-vaulte-package-main/server/index.mjs` | `node:http` + `storemate.db` | `LEGACY / UNUSED` | `server/index.mjs:38-42` (port `4000`, `node:sqlite`) |
+
+---
+
+## 3. Active and Legacy Backend Identification
+
+1. **Website Backend (`server.ts`) — `IMPLEMENTED AND VERIFIED` (Active for Website):**
+   - Entry: `server.ts:1-1548`, compiled to `dist/server.mjs` (`package.json:8`).
+   - Security & Middleware: `trust proxy = 1` (`server.ts:218`), `helmet`-style headers + HSTS (`L219-232`), strict CORS allowlist (`L234-269`), sliding-window rate limits (`server/security.ts:133-182`).
+   - Health: `GET /api/health` (`server.ts:274-280`) runs `SELECT 1 AS ok`.
+   - Routes: Public overview/reviews/contact (`L311-511`), APK download/HEAD/Range (`L557-619`), Admin auth/dashboard/versions/reviews/messages/settings (`L622-1431`), `/app` Expo Web static serving (`L1438-1479`).
+2. **Mobile Express 5 Backend (`info-vaulte-package-main/backend/src/express/server.ts`) — `IMPLEMENTED AND VERIFIED` (Active for Mobile/Expo Web):**
+   - Entry: `createApp()` (`L32`) on `0.0.0.0:${ENV.PORT}` (`L187`, default `5000` in `env.ts:25`).
+   - Security: `trust proxy = 1` (`L35`), `helmet()` (`L36`), `cors` (`L37-42`), `express.json({ limit: '25mb' })` (`L43`), in-memory rate limiters (`middleware/rateLimit.middleware.ts:8-54`, 60/15m on `/api/auth`, 300/1m on `/api`, 25/15m on register/login).
+   - Auth: `bcryptjs` + `15m` access / `365d` refresh JWT (`auth.service.ts:9,126,193,203-256`) + SHA-256 `Session` rotation. `requireAuth` (`auth.middleware.ts:28-81`), `requireAdminAuth` (`adminAuth.middleware.ts:28-81`).
+   - Payments: Real Razorpay (`pricing.service.ts:1129-1865`) with HMAC-SHA256 verification and webhook deduplication; sandbox fallback only in non-production.
+   - Uploads: `multer.memoryStorage()` 10 MB limit + magic-byte validation (`upload.routes.ts:7-10`, `upload.controller.ts:30-75`) -> AWS S3 primary, Cloudinary fallback (`s3Upload.service.ts:109-139`).
+   - Health: `/health` and `/api/health` (`server.ts:45-64`) executing `prisma.$queryRaw\`SELECT 1\``.
+   - **Redis (`REDIS_URL`):** Declared in `env.ts:27` but **unused** in `backend/src/express/` (only used in legacy `server/*.mjs`).
+3. **Mobile NestJS Backend (`backend/src/main.ts`, `app.module.ts`) — `LEGACY / UNUSED`:**
+   - Not compiled by `tsconfig.express.json` or started by `package.json` `start`. Contains Google OAuth (`auth.controller.ts:31-34`) which is absent from Express 5.
+4. **Legacy Mobile Server (`info-vaulte-package-main/server/index.mjs`) — `LEGACY / UNUSED`:**
+   - 2,848-line standalone `node:http` + SQLite (`storemate.db`) server on port `4000`.
+5. **Do Backends Compete?**
+   - **Website (`server.ts`) and Mobile Express 5 (`backend/src/express/server.ts`) serve separate purposes** (APK distribution/website CMS vs. mobile directory/listings/payments/auth) and do not compete.
+   - **Mobile Express 5 vs. NestJS vs. `server/index.mjs`:** Only Express 5 is active; NestJS and `server/index.mjs` are dormant/legacy.
+
+---
+
+## 4. Database Comparison: Supabase vs Neon
+
+| Dimension | Website DB (Supabase PostgreSQL) | Mobile DB (Neon PostgreSQL) |
+| :--- | :--- | :--- |
+| **Schema & Client** | `pg` Pool (`server/db.ts:195-227`), 8 tables (`server/postgres-schema.sql:3-87`), `certs/supabase-ca.crt` | Prisma `^6.5.0` (`info-vaulte-package-main/backend/prisma/schema.prisma:1-1125`), 3 migrations + dynamic SQL in `pricing.service.ts:383-637` |
+| **Actual Runtime Usage** | `IMPLEMENTED AND VERIFIED` — Website backend `server.ts` connects to Supabase via `infovaulte_app` role | `IMPLEMENTED AND VERIFIED` — Mobile Express 5 backend connects to Neon via `DATABASE_URL` |
+| **Neon Auth (`@neon/auth`)** | Not used | `LEGACY / UNUSED` at runtime — `src/lib/neonAuth.ts` is not imported anywhere; `AuthContext.tsx` uses custom JWT (`src/api/backendApi.ts`) |
+| **Supabase SQL Files in Mobile** | N/A | `LEGACY / UNUSED` reference schemas in `info-vaulte-package-main/supabase/*.sql` |
+| **Divergent Prisma Schema** | N/A | `info-vaulte-package-main/prisma/schema.prisma` (`storemate.db` SQLite) is `LEGACY / UNUSED` and conflicts with `backend/prisma/schema.prisma` |
+| **Can Both Share One DB?** | Technically possible (zero table-name collisions between the 8 website tables and Prisma tables), **but NOT recommended** | Keeping them separated isolates least-privilege RLS (`infovaulte_app`) from Prisma's runtime DDL (`ensurePricingTables()`, `ensureCatalogTables()`) |
+
+**Technical Verdict (Pending Decision):**
+- **Keep Supabase for the Website** (already migrated, RLS-hardened, `infovaulte_app` role verified) and **keep Neon (or a separate PostgreSQL DB) for the Mobile Backend** unless you explicitly want to consolidate billing onto one provider.
+- **Supabase is still required** as long as the website backend uses its migrated 8-table database and `certs/supabase-ca.crt`.
+
+---
+
+## 5. Cloudflare R2 Readiness
+
+- **Implemented (`IMPLEMENTED BUT NOT VERIFIED`):**
+  - `server/storage.ts:25-63`: `S3Client` configured for R2 (`region: 'auto'`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_KEY_PREFIX`).
+  - `server/storage.ts:65-100`: `uploadApkObject()` uploads APKs with `ContentType: application/vnd.android.package-archive` and `sha256` metadata; fails fast in production if R2 is unconfigured.
+  - `server/storage.ts:102-259`: `streamApkObject()` supports `GET`, `HEAD`, HTTP `Range` (`206` / `416`), `Accept-Ranges: bytes`, `X-InfoVault-SHA256`, `Cache-Control: no-store`.
+  - `server/storage.ts:261-282`: `deleteApkObject()` removes objects from R2.
+  - `scripts/migrate-apks-to-r2.ts:1-51`: Migrates local APKs to R2 while verifying SHA-256.
+  - `server/security.ts:59-99`: `verifyApkMagicBytes()` verifies ZIP header + `AndroidManifest.xml`.
+  - `src/lib/format.ts:64-73`, `ApkUploadTab.tsx:85,442`, `DownloadSection.tsx:53`: `VITE_WEBSITE_API_URL` routes large APK uploads/downloads directly to Render.
+- **Not Implemented / Remaining:**
+  - **IPA Support:** `NOT IMPLEMENTED` — `server.ts:192-199` rejects non-`.apk` files, `verifyApkMagicBytes()` requires `AndroidManifest.xml`, and `DownloadSection.tsx:312-340` links iOS to `settings.app_store_url`.
+  - **R2 Credentials & Live Verification:** R2 env vars (`R2_*`) are not yet populated in `.env` or Render.
+  - **Signed URLs:** Currently streams through the Express backend (which preserves download tracking and authorization); presigned URLs are not used for APKs.
+- **Recommended Architecture:** Keep APK/IPA binary storage in a **private R2 bucket**, metadata/versions in PostgreSQL (`apk_files`, `app_versions`), and authorization/streaming/download counting in `server.ts`, while mobile user media continues separately via AWS S3 / Cloudinary in `backend/src/express/services/s3Upload.service.ts`.
+
+---
+
+## 6. Render Readiness
+
+| Service | Root Dir | Build Command | Start Command | Health Path | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`infovault-website`** | `.` | `npm install --include=dev && npm --prefix info-vaulte-package-main install --include=dev && npm run build:web-app && npm run build` | `npm start` (`node dist/server.mjs`) | `/api/health` | `PARTIALLY IMPLEMENTED` (config ready in `render.yaml:2-38`; **not yet deployed** — returns `404`) |
+| **`infovault-mobile-api`** | `info-vaulte-package-main/backend` | `npm install --include=dev && npm run render:build` | `npm start` (`node dist/express/server.js`) | `/api/health` | `IMPLEMENTED AND VERIFIED` (friend's `https://infovalut.onrender.com` live; ready to deploy under your account via `render.yaml:40-61`) |
+
+- **Required Env Var Names:**
+  - `infovault-website`: `NODE_ENV`, `APP_URL`, `CORS_ORIGIN`, `EXPO_PUBLIC_API_URL`, `DATABASE_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `IP_HASH_SALT`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SETUP_TOKEN`.
+  - `infovault-mobile-api`: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, plus optional `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME` / `CLOUDINARY_*`, `RAZORPAY_*` (note: `render.yaml:40-61` does not list S3/Cloudinary/Razorpay env keys yet—add in Render dashboard or `render.yaml`).
+- **Practicality of Free Tier:** Free tier spins down on idle (cold starts of 30–60s on `/api/public/overview` and mobile API calls) and has no persistent disk (fine because APKs use R2 and mobile media uses S3/Cloudinary). `render.yaml` specifies `plan: starter` (paid, no spin-down).
+- **Can Existing Backends Run Without Code Changes?** Yes, both Express backends bind `PORT`, have `/api/health`, and avoid persistent local disk in production.
+
+---
+
+## 7. Vercel Readiness
+
+- **Root `vercel.json` (`L1-96`):** `IMPLEMENTED AND VERIFIED`
+  - `buildCommand: "npm run build:vercel"`, `outputDirectory: "dist"`.
+  - `/sw.js` served with `Service-Worker-Allowed: /app/`, `/manifest.json` served with `application/manifest+json`.
+  - Rewrites JSON API routes (`/api/health`, `/api/public/*`, `/api/admin/*` except `/api/admin/versions/upload`) to `https://infovault-website.onrender.com/api/...`.
+  - Excludes `/api/download/*` and `/api/admin/versions/upload` so large APK binaries use `VITE_WEBSITE_API_URL` directly against Render.
+  - Routes `/app` and `/app/*` to `/app/index.html`, and root SPA fallback to `/index.html`.
+- **Nested `info-vaulte-package-main/vercel.json` (`L1-40`):** Only used if deploying the mobile app standalone; ignored by root Vercel builds.
+- **PWA `/app/` Scope:** `IMPLEMENTED AND VERIFIED` after our post-replacement updates to `public/manifest.json:5-6`, `public/sw.js:8,80`, and `public/index.html:69-70`.
+- **Vercel Env Var Needed:** `VITE_WEBSITE_API_URL=https://infovault-website.onrender.com` (build-time).
+
+---
+
+## 8. Expo and EAS Readiness
+
+- **`info-vaulte-package-main/app.json` (`L1-64`):** `PARTIALLY IMPLEMENTED`
+  - Current values from replacement zip: `name: "UPM App"`, `slug: "InfoVault"`, `android.package: "com.infovault.app"`, `extra.eas.projectId: "2c948ff7-62e6-4b64-83bc-5db98cf146b3"`, `usesCleartextTraffic: true` (`L51-55`), **missing `owner`, `android.versionCode`, `ios.bundleIdentifier`, `ios.buildNumber`, `ios.infoPlist`**.
+- **`info-vaulte-package-main/eas.json` (`L1-30`):** `IMPLEMENTED AND VERIFIED`
+  - `preview` (APK) and `production` (`autoIncrement: true`) set `EXPO_PUBLIC_API_URL: "https://infovalut.onrender.com"` (`L17, L23`).
+- **API URL Resolution (`src/config/api.ts:1-64`):** `IMPLEMENTED AND VERIFIED` — uses `EXPO_PUBLIC_API_URL`, falling back to `PRODUCTION_API_URL` (`https://infovalut.onrender.com`) in release builds.
+- **EAS Ownership Decision Needed:** Confirm whether to build under your Expo account (`itsmearavinth4` / previous `projectId: "30c8331f-fa63-4139-96ca-d50381ab7c8a"`) or your friend's `projectId` (`2c948ff7-62e6-4b64-83bc-5db98cf146b3`), and restore `usesCleartextTraffic: false` + `ios.bundleIdentifier` before production builds.
+
+---
+
+## 9. Security Audit
+
+| Severity | Finding | Location | Evidence & Recommended Fix |
+| :--- | :--- | :--- | :--- |
+| **HIGH** | Mobile backend CORS falls back to `origin: true` with `credentials: true` | `info-vaulte-package-main/backend/src/express/server.ts:37-42` | If `CORS_ORIGIN`/`CORS_ORIGINS` is unset in Render, any origin is reflected with credentials. **Fix:** Require explicit `CORS_ORIGIN` in Render or deny unknown origins in production. |
+| **MEDIUM** | `android.usesCleartextTraffic: true` in Expo config | `info-vaulte-package-main/app.json:51-55` | Allows unencrypted HTTP traffic in Android release builds. **Fix:** Set `usesCleartextTraffic: false` before production APK/AAB builds. |
+| **MEDIUM** | In-memory rate limiters in both Express backends | `server/security.ts:133-182`, `backend/src/express/middleware/rateLimit.middleware.ts:8-54` | Resets on Render restart and does not share across multiple instances. Acceptable for single-instance `starter`; upgrade to Redis if scaling horizontally. |
+| **MEDIUM** | Secret `.env*` and `.neon` files present locally inside replaced folder | `info-vaulte-package-main/.env.local`, `.neon`, `backend/.env` | Verified **gitignored** (`git check-ignore` confirmed). Never force-add or commit them. |
+| **LOW** | Nested `info-vaulte-package-main/admin/` uses relative `/api` with no `VITE_API_URL` | `info-vaulte-package-main/admin/src/api/adminApi.ts` | Works only via Vite dev proxy (`:5173` -> `:5000`); cannot be hosted on a separate domain without configuring an API base URL. |
+| **PASS** | Website DB TLS, RLS, & Admin Auth | `server/db.ts:195-227`, `server.ts:622-835` | `certs/supabase-ca.crt` (`rejectUnauthorized: true`), `infovaulte_app` least-privilege role, `scrypt`/timing-safe admin auth, `.apk` magic-byte validation. |
+
+---
+
+## 10. GitHub Integration Readiness
+
+- **Remote:** `origin` -> `https://github.com/srinithi0707/infovault-app.git` (`main` at `b05ad0c`, `legacy-vercel-firebase` preserved at `3f33848`).
+- **Nested Git:** None (`info-vaulte-package-main/.git` does not exist).
+- **Sensitive File Check (`git ls-files`):** Only `.env.example` templates are tracked; `.env`, `.env.local`, `.neon`, `*.db`, `backups/`, and `data/` are excluded by `.gitignore`.
+- **Readiness:** `PARTIALLY IMPLEMENTED` — Safe to stage/commit once `app.json` decisions are confirmed; do not push until reviewed.
+
+---
+
+## 11. Existing Infrastructure That Can Be Reused
+
+1. **Vercel Website + Custom Domain:** Reuse existing project; redeploy from `main` after pushing so `/app` and `vercel.json` rewrites activate.
+2. **Supabase PostgreSQL (`infovaulte_app` + `certs/supabase-ca.crt`):** Reuse as-is for the website backend.
+3. **Friend's Render Mobile API (`https://infovalut.onrender.com`) + Neon DB + S3/Cloudinary + Razorpay:** Already live and wired into `eas.json` / `src/config/api.ts`; can be reused immediately while migrating ownership to your own Render/cloud accounts if desired.
+4. **Unused/Optional Services:** **Redis (`REDIS_URL`)** and **Neon Auth (`@neon/auth`)** are **not used** by the active Express 5 backend or mobile app—no need to provision Redis for v1.
+
+---
+
+## 12. Missing Configuration and Remaining Work
+
+1. Deploy `infovault-website` on Render (`render.yaml:2-38`) and set `DATABASE_URL`, `R2_*`, `ADMIN_*`, `APP_URL`, `CORS_ORIGIN`, `EXPO_PUBLIC_API_URL`.
+2. Create Cloudflare R2 bucket + API token and run `scripts/migrate-apks-to-r2.ts` if migrating local APKs.
+3. Set `VITE_WEBSITE_API_URL=https://infovault-website.onrender.com` in Vercel and redeploy `main`.
+4. Reconcile `info-vaulte-package-main/app.json` (`owner`, `projectId`, `usesCleartextTraffic: false`, `ios.bundleIdentifier`, `versionCode`).
+5. Add `CORS_ORIGIN` (and `S3`/`Cloudinary`/`Razorpay` env vars if needed) to `infovault-mobile-api` on Render, then remove `infovault-website.onrender.com` `404`.
+6. Optional later: implement IPA upload/magic-byte validation if distributing iOS IPAs directly outside TestFlight/App Store.
+
+---
+
+## 13. Recommended Final Architecture
+
+- **Vercel (Custom Domain):** Static Vite download website (`/`, `/admin`, `/privacy`, `/terms`) + Expo Web PWA (`/app/*`) + JSON API proxy to `infovault-website.onrender.com`.
+- **Render Service 1 (`infovault-website`):** Root `dist/server.mjs` handling APK uploads/Range downloads, reviews, contact, admin portal, and `/api/health`.
+- **Render Service 2 (`infovault-mobile-api`):** `info-vaulte-package-main/backend/dist/express/server.js` handling mobile & `/app` user auth, directory, listings, and Razorpay payments.
+- **Databases:** Supabase PostgreSQL (`infovaulte_app`) for `infovault-website`; Neon PostgreSQL (Prisma) for `infovault-mobile-api`.
+- **Storage:** Private Cloudflare R2 bucket for APK (and future IPA) binaries; AWS S3 / Cloudinary for mobile user images/videos.
+- **Mobile Builds:** Expo EAS (`preview` APK / `production` AAB & IPA).
+
+---
+
+## 14. Deployment Roadmap
+
+1. **Reconcile `app.json` & Security Fixes** -> fix `usesCleartextTraffic: false`, EAS `owner`/`projectId`, and mobile `CORS_ORIGIN`.
+2. **Commit & Push to `srinithi0707/infovault-app` (`main`)** -> verify `git status` & secret scan first.
+3. **Provision Cloudflare R2 + Deploy `infovault-website` on Render** -> verify `https://infovault-website.onrender.com/api/health`.
+4. **Deploy/Verify `infovault-mobile-api` on Render** -> verify `/api/health` and `CORS_ORIGIN`.
+5. **Set `VITE_WEBSITE_API_URL` in Vercel & Redeploy** -> test `/`, `/admin`, `/app`, and APK upload/download end-to-end.
+6. **Run EAS Build (`eas build --platform android --profile preview`)** -> verify Android APK against production API.
+
+---
+
+## 15. Critical Risks and Blockers
+
+- **BLOCKER — `infovault-website` Not Deployed:** `vercel.json` rewrites `/api/*` to `https://infovault-website.onrender.com`, which currently returns `404`.
+- **BLOCKER — R2 Credentials Not Configured:** Production APK upload (`server/storage.ts:90-94`) throws if `R2_*` env vars are missing.
+- **HIGH — Mobile Backend CORS Fallback:** `backend/src/express/server.ts:39` allows any origin with credentials if `CORS_ORIGIN` is unset.
+- **MEDIUM — `app.json` Overwritten by Zip:** `usesCleartextTraffic: true`, missing `owner`, `versionCode`, and `ios` bundle/plist fields.
+- **LOW — IPA Not Supported:** Only `.apk` is accepted (`server.ts:192-199`, `server/security.ts:59-99`).

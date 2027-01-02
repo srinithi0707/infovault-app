@@ -234,7 +234,25 @@ export const ClubsMainScreen: React.FC<ClubsMainScreenProps> = ({
                     </View>
                   </View>
                 </View>
-                <ChevronRight size={18} color={COLORS.textMuted} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      onCreateClub(club.id);
+                    }}
+                    style={{
+                      backgroundColor: COLORS.primaryLight,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.pill,
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary }}>
+                      Edit
+                    </Text>
+                  </TouchableOpacity>
+                  <ChevronRight size={18} color={COLORS.textMuted} />
+                </View>
               </TouchableOpacity>
             ))}
           </View>

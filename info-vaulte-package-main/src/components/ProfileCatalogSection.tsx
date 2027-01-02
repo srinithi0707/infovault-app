@@ -5,6 +5,7 @@ import {
   Image,
   Linking,
   Modal,
+  Platform,
   StyleSheet,
   Switch,
   Text,
@@ -55,6 +56,7 @@ interface ProfileCatalogSectionProps {
   isOwner: boolean;
   accessToken: string | null;
   whatsappNumber?: string | null;
+  businessName?: string | null;
 }
 
 function formatPriceInr(paise: number): string {
@@ -62,16 +64,67 @@ function formatPriceInr(paise: number): string {
   return val % 1 === 0 ? String(val) : val.toFixed(2);
 }
 
-function openWhatsAppMessage(phoneRaw: string | null | undefined, message: string) {
+export function formatBusinessWhatsAppNumber(phoneRaw: string | null | undefined): string | null {
   const digits = (phoneRaw || '').replace(/[^\d]/g, '');
-  if (!digits) {
-    Alert.alert('WhatsApp Unavailable', 'No WhatsApp number is registered for this listing.');
+  if (digits.length < 10) return null;
+  return digits.length === 10 ? `91${digits}` : digits;
+}
+
+export function buildProductWhatsAppMessage(input: {
+  productName: string;
+  pricePaise: number;
+  businessName?: string | null;
+  description?: string | null;
+}): string {
+  const priceLabel = formatPriceInr(input.pricePaise);
+  const lines = [
+    'Hello! I am interested in purchasing a product from UPM APP.',
+    '',
+    `Product Name: ${input.productName}`,
+    '',
+    `Product Price: ₹${priceLabel}`,
+    '',
+    `Business Name: ${input.businessName?.trim() || 'UPM APP Business'}`,
+  ];
+  if (input.description && input.description.trim()) {
+    lines.push('', `Product Description: ${input.description.trim()}`);
+  }
+  lines.push(
+    '',
+    'I need this product. Please share more details about availability and purchasing.',
+    '',
+    'Thank you!'
+  );
+  return lines.join('\n');
+}
+
+export function buildProductWhatsAppUrl(
+  phoneRaw: string | null | undefined,
+  input: Parameters<typeof buildProductWhatsAppMessage>[0]
+): string | null {
+  const formatted = formatBusinessWhatsAppNumber(phoneRaw);
+  if (!formatted) return null;
+  const message = buildProductWhatsAppMessage(input);
+  return `https://wa.me/${formatted}?text=${encodeURIComponent(message)}`;
+}
+
+function showAlertMessage(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+    window.alert(message);
     return;
   }
-  const formatted = digits.length === 10 ? `91${digits}` : digits;
+  Alert.alert(title, message);
+}
+
+function openWhatsAppMessage(phoneRaw: string | null | undefined, message: string) {
+  const formatted = formatBusinessWhatsAppNumber(phoneRaw);
+  if (!formatted) {
+    showAlertMessage('WhatsApp Unavailable', 'WhatsApp contact is not available for this business.');
+    return;
+  }
   const url = `https://wa.me/${formatted}?text=${encodeURIComponent(message)}`;
   Linking.openURL(url).catch(() => {
-    Alert.alert('Error', 'Unable to open WhatsApp on this device.');
+    showAlertMessage('Error', 'Unable to open WhatsApp on this device.');
   });
 }
 
@@ -81,13 +134,13 @@ export const ProfileCatalogSection: React.FC<ProfileCatalogSectionProps> = ({
   isOwner,
   accessToken,
   whatsappNumber,
+  businessName,
 }) => {
   const { width } = useWindowDimensions();
   const [products, setProducts] = useState<BusinessProductDTO[]>([]);
   const [services, setServices] = useState<BusinessServiceItemDTO[]>([]);
   const [achievements, setAchievements] = useState<CareerAchievementDTO[]>([]);
   const [loading, setLoading] = useState(true);
-  const [purchasingProduct, setPurchasingProduct] = useState<BusinessProductDTO | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -156,9 +209,9 @@ export const ProfileCatalogSection: React.FC<ProfileCatalogSectionProps> = ({
 
   const sectionTitle =
     mode === 'products'
-      ? 'Products & Services'
+      ? 'Products'
       : mode === 'services'
-        ? 'Services Offered'
+        ? 'Services'
         : 'Achievements';
 
   const openAdd = () => {
@@ -427,10 +480,18 @@ export const ProfileCatalogSection: React.FC<ProfileCatalogSectionProps> = ({
                   ) : null}
                   <TouchableOpacity
                     style={styles.purchaseBtn}
-                    onPress={() => setPurchasingProduct(p)}
+                    onPress={() => {
+                      const msg = buildProductWhatsAppMessage({
+                        productName: p.name,
+                        pricePaise: p.pricePaise,
+                        businessName,
+                        description: p.description,
+                      });
+                      openWhatsAppMessage(whatsappNumber, msg);
+                    }}
                     activeOpacity={0.85}
                   >
-                    <ShoppingBag size={13} color="#FFFFFF" />
+                    <MessageCircle size={13} color="#FFFFFF" />
                     <Text style={styles.waActionText}>Purchase</Text>
                   </TouchableOpacity>
                   {isOwner ? (
@@ -633,59 +694,6 @@ export const ProfileCatalogSection: React.FC<ProfileCatalogSectionProps> = ({
                 <Text style={styles.saveBtnText}>Save</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-      {/* Purchase Initiation Modal (no fake payment confirmation) */}
-      <Modal
-        visible={Boolean(purchasingProduct)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPurchasingProduct(null)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Purchase Product</Text>
-              <TouchableOpacity onPress={() => setPurchasingProduct(null)}>
-                <X size={20} color="#4B5563" />
-              </TouchableOpacity>
-            </View>
-            {purchasingProduct ? (
-              <>
-                {purchasingProduct.imageUrl ? (
-                  <Image
-                    source={{ uri: purchasingProduct.imageUrl }}
-                    style={styles.pickedImg}
-                    resizeMode="cover"
-                  />
-                ) : null}
-                <Text style={styles.itemName}>{purchasingProduct.name}</Text>
-                <Text style={styles.itemPrice}>
-                  ₹{formatPriceInr(purchasingProduct.pricePaise)}
-                </Text>
-                {purchasingProduct.description ? (
-                  <Text style={styles.achDesc}>{purchasingProduct.description}</Text>
-                ) : null}
-                <Text style={styles.purchaseHint}>
-                  Confirm your order request directly with the seller. Payment is arranged with the business upon order confirmation.
-                </Text>
-                <TouchableOpacity
-                  style={styles.saveBtn}
-                  onPress={() => {
-                    const p = purchasingProduct;
-                    const priceLabel = formatPriceInr(p.pricePaise);
-                    setPurchasingProduct(null);
-                    openWhatsAppMessage(
-                      whatsappNumber,
-                      `Hello, I would like to purchase:\n\nProduct: ${p.name}\nPrice: ₹${priceLabel}${p.description ? `\nDetails: ${p.description}` : ''}`
-                    );
-                  }}
-                >
-                  <Text style={styles.saveBtnText}>Confirm Order via WhatsApp</Text>
-                </TouchableOpacity>
-              </>
-            ) : null}
           </View>
         </View>
       </Modal>

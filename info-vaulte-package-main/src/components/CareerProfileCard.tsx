@@ -1,6 +1,8 @@
 import React from 'react';
 import {
-  Linking,
+  Alert,
+  Platform,
+  Pressable,
   Share,
   StyleSheet,
   Text,
@@ -9,6 +11,7 @@ import {
 } from 'react-native';
 import {
   Edit3,
+  Eye,
   MapPin,
   Share2,
   Star,
@@ -17,8 +20,6 @@ import {
 import { API_BASE_URL } from '../config/api';
 import { CareerProfile } from '../data/careerProfiles';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
-import { buildSocialUrl } from '../utils/socialLinks';
-import { BrandSocialIcon, SocialPlatform } from './BrandSocialIcons';
 import { LikeButton } from './LikeButton';
 import { LocalImage } from './LocalImage';
 
@@ -39,44 +40,72 @@ export const CareerProfileCard: React.FC<CareerProfileCardProps> = React.memo(({
   onPressEdit,
   onPressDelete,
 }) => {
-  return (
-    <View style={styles.card}>
-      <View style={styles.topRightLikeWrap}>
-        <LikeButton
-          cardId={profile.id}
-          cardType="career_profile"
-          variant="corner"
-          toggleable
-        />
-      </View>
+  const handleShare = async () => {
+    const encodedId = encodeURIComponent(profile.id);
+    const webUrl = `${API_BASE_URL}/portfolio/${encodedId}`;
+    const deepLink = `infovault://portfolio/${encodedId}`;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+        if (typeof navigator.share === 'function') {
+          await navigator.share({
+            title: `${profile.fullName} — UPM App Portfolio`,
+            text: `${profile.fullName} (${profile.profession}) • ${profile.preferredLocation}`,
+            url: webUrl,
+          });
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(webUrl);
+          Alert.alert('Copied', 'Portfolio URL copied to clipboard.');
+          return;
+        }
+      }
+      await Share.share({
+        title: `${profile.fullName} — UPM App Portfolio`,
+        message: `${profile.fullName} (${profile.profession}) • ${profile.preferredLocation}\n\nView Portfolio: ${webUrl}\nOpen in UPM App: ${deepLink}`,
+        url: webUrl,
+      });
+    } catch {
+      // User cancelled share
+    }
+  };
 
+  return (
+    <Pressable
+      onPress={() => onPressViewProfile(profile)}
+      style={styles.card}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${profile.fullName} portfolio`}
+    >
       <View style={styles.mainRow}>
-        {/* LEFT: Professional profile image */}
-        <LocalImage
-          uri={profile.imageUrl}
-          style={styles.avatar}
-          resizeMode="cover"
-          fallback={
-            <View
-              style={[
-                styles.avatar,
-                {
-                  backgroundColor: COLORS.primaryLight,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-              ]}
-            >
-              <Text style={{ fontSize: 20, fontWeight: '800', color: COLORS.primary }}>
-                {(profile.fullName || 'U').charAt(0).toUpperCase()}
-              </Text>
-            </View>
-          }
-        />
+        {/* LEFT: Profile image */}
+        <View style={styles.avatarWrap}>
+          <LocalImage
+            uri={profile.imageUrl}
+            style={styles.avatar}
+            resizeMode="cover"
+            fallback={
+              <View
+                style={[
+                  styles.avatar,
+                  {
+                    backgroundColor: COLORS.primaryLight,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: 20, fontWeight: '800', color: COLORS.primary }}>
+                  {(profile.fullName || 'U').charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            }
+          />
+        </View>
 
         {/* MIDDLE: Name, profession, qualification, experience, skills, location */}
         <View style={styles.middle}>
-          <Text style={styles.fullName} numberOfLines={1}>
+          <Text style={[styles.fullName, { paddingRight: 0 }]} numberOfLines={2}>
             {profile.fullName}
           </Text>
           <Text style={styles.profession} numberOfLines={1}>
@@ -115,51 +144,35 @@ export const CareerProfileCard: React.FC<CareerProfileCardProps> = React.memo(({
               ({profile.reviewCount ?? 0}{' '}
               {(profile.reviewCount ?? 0) === 1 ? 'review' : 'reviews'})
             </Text>
+            {(isFeatured || profile.membershipTier === 'vip') ? (
+              <View
+                style={{
+                  backgroundColor: '#111827',
+                  paddingHorizontal: 7,
+                  paddingVertical: 2,
+                  borderRadius: 999,
+                  marginLeft: 4,
+                }}
+              >
+                <Text style={{ color: '#FBBF24', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 }}>
+                  PREMIUM
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
       </View>
 
-      {/* BELOW: Social icons + View Profile button (+ owner Edit/Delete) */}
+      {/* BELOW: Like + Owner actions on left, Share & View on right */}
       <View style={styles.footerRow}>
-        <View style={styles.socialRow}>
-          {(() => {
-            const candidates: { platform: SocialPlatform; raw?: string; label: string }[] = [
-              { platform: 'instagram', raw: profile.instagram, label: 'Instagram' },
-              { platform: 'telegram', raw: profile.telegram, label: 'Telegram' },
-              { platform: 'linkedin', raw: profile.linkedin, label: 'LinkedIn' },
-              { platform: 'youtube', raw: profile.youtube, label: 'YouTube' },
-              { platform: 'facebook', raw: profile.facebook, label: 'Facebook' },
-              { platform: 'x', raw: profile.x, label: 'X' },
-              { platform: 'website', raw: profile.website || profile.portfolioUrl, label: 'Website' },
-              {
-                platform: 'whatsapp',
-                raw:
-                  profile.whatsapp && (profile.showWhatsapp ?? profile.showContactPublicly)
-                    ? profile.whatsapp
-                    : undefined,
-                label: 'WhatsApp',
-              },
-            ];
-            return candidates
-              .map((c) => {
-                const built = buildSocialUrl(c.platform, c.raw);
-                if (!built.valid || !built.url) return null;
-                return (
-                  <TouchableOpacity
-                    key={c.platform}
-                    onPress={() => Linking.openURL(built.url).catch(() => {})}
-                    style={styles.socialBtn}
-                    accessibilityLabel={c.label}
-                  >
-                    <BrandSocialIcon platform={c.platform} size={14} />
-                  </TouchableOpacity>
-                );
-              })
-              .filter(Boolean);
-          })()}
-        </View>
-
-        <View style={styles.rightActions}>
+        <View style={styles.leftActions}>
+          <LikeButton
+            cardId={profile.id}
+            cardType="career_profile"
+            variant="corner"
+            inline
+            toggleable
+          />
           {isOwner && onPressEdit && (
             <TouchableOpacity
               onPress={() => onPressEdit(profile)}
@@ -178,34 +191,30 @@ export const CareerProfileCard: React.FC<CareerProfileCardProps> = React.memo(({
               <Trash2 size={14} color={COLORS.badgeRed} />
             </TouchableOpacity>
           )}
+        </View>
+
+        <View style={styles.rightActions}>
           <TouchableOpacity
-            onPress={() => {
-              const encodedId = encodeURIComponent(profile.id);
-              const webUrl = `${API_BASE_URL}/portfolio/${encodedId}`;
-              const deepLink = `infovault://portfolio/${encodedId}`;
-              void Share.share({
-                title: `${profile.fullName} — InfoVault Portfolio`,
-                message: `${profile.fullName} (${profile.profession}) • ${profile.preferredLocation}\n\nView Portfolio: ${webUrl}\nOpen in InfoVault: ${deepLink}`,
-                url: webUrl,
-              }).catch(() => {});
-            }}
+            onPress={handleShare}
             activeOpacity={0.8}
             style={styles.shareBtn}
             accessibilityLabel="Share Portfolio"
           >
-            <Share2 size={14} color={COLORS.primary} strokeWidth={2.2} />
+            <Share2 size={12} color="#FF6900" strokeWidth={2.4} />
             <Text style={styles.shareBtnText}>Share</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => onPressViewProfile(profile)}
             activeOpacity={0.85}
             style={styles.viewBtn}
+            accessibilityLabel={`View ${profile.fullName} Portfolio`}
           >
-            <Text style={styles.viewBtnText} numberOfLines={1}>View Profile</Text>
+            <Eye size={15} color="#FFFFFF" strokeWidth={2.4} />
+            <Text style={styles.viewBtnText}>View</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 });
 CareerProfileCard.displayName = 'CareerProfileCard';
@@ -214,17 +223,18 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
-    padding: 12,
+    padding: 16,
+    minHeight: 136,
     borderWidth: 1,
     borderColor: COLORS.border,
-    gap: 10,
+    gap: 12,
     position: 'relative',
     ...SHADOWS.subtle,
   },
   topRightLikeWrap: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: 12,
+    right: 12,
     zIndex: 5,
   },
   vipCard: {
@@ -246,26 +256,33 @@ const styles = StyleSheet.create({
   },
   mainRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
+    alignItems: 'flex-start',
+  },
+  avatarWrap: {
     alignItems: 'center',
+    gap: 5,
+    width: 80,
   },
   avatar: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     borderWidth: 2,
     borderColor: '#FED7AA',
     backgroundColor: COLORS.borderLight,
   },
   middle: {
     flex: 1,
-    gap: 3,
+    minWidth: 0,
+    gap: 4,
   },
   fullName: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '800',
     color: COLORS.textPrimary,
     paddingRight: 64,
+    lineHeight: 21,
   },
   profession: {
     fontSize: 13,
@@ -331,29 +348,17 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.borderLight,
     gap: 8,
   },
-  socialRow: {
+  leftActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    flex: 1,
-    minWidth: 0,
     gap: 6,
-  },
-  socialBtn: {
-    width: 27,
-    height: 27,
-    borderRadius: 14,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 0,
-    gap: 6,
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginLeft: 'auto',
   },
   ownerBtn: {
     width: 30,
@@ -369,34 +374,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    minHeight: 34,
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#FF6900',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    minHeight: 28,
     borderRadius: RADIUS.pill,
   },
   shareBtnText: {
-    color: COLORS.primary,
-    fontSize: 12,
-    fontWeight: '700',
+    color: '#FF6900',
+    fontSize: 11.5,
+    fontWeight: '800',
   },
   viewBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    minHeight: 34,
-    minWidth: 88,
-    borderRadius: RADIUS.pill,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    flexShrink: 0,
+    gap: 6,
+    backgroundColor: '#FF6900',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    minHeight: 34,
+    minWidth: 86,
+    borderRadius: RADIUS.pill,
   },
   viewBtnText: {
-    color: COLORS.textInverse,
-    fontSize: 12,
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '800',
   },
 });

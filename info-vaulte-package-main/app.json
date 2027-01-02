@@ -1,28 +1,18 @@
 {
   "expo": {
-    "name": "InfoVault",
+    "name": "UPM App",
     "slug": "InfoVault",
-    "owner": "itsmearavinth4",
     "scheme": "infovault",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.infovault.app",
-      "buildNumber": "1",
       "supportsTablet": true,
-      "icon": "./assets/icon.png",
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "InfoVault uses your location to discover nearby businesses, emergency services, and local listings.",
-        "NSPhotoLibraryUsageDescription": "InfoVault needs access to your photo library to upload business, portfolio, and profile images.",
-        "NSCameraUsageDescription": "InfoVault needs access to your camera to capture photos for your business or portfolio profile.",
-        "ITSAppUsesNonExemptEncryption": false
-      }
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "com.infovault.app",
-      "versionCode": 1,
       "icon": "./assets/icon.png",
       "permissions": [
         "INTERNET",
@@ -39,8 +29,8 @@
     },
     "web": {
       "bundler": "metro",
-      "name": "InfoVault",
-      "shortName": "InfoVault",
+      "name": "UPM App",
+      "shortName": "UPM App",
       "themeColor": "#FF6900",
       "backgroundColor": "#FFFFFF",
       "display": "standalone",
@@ -60,14 +50,14 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": false
+            "usesCleartextTraffic": true
           }
         }
       ]
     ],
     "extra": {
       "eas": {
-        "projectId": "30c8331f-fa63-4139-96ca-d50381ab7c8a"
+        "projectId": "2c948ff7-62e6-4b64-83bc-5db98cf146b3"
       }
     }
   }

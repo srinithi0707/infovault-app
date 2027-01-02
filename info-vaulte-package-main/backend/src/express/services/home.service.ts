@@ -82,7 +82,7 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   shop: ['shops', 'shop'],
   services: ['services', 'service'],
   service: ['services', 'service'],
-  transport: ['transport', 'Transport Services', 'travels'],
+  transport: ['transport', 'Transport Services', 'Travel, Tourism & Transport', 'travels'],
   education: ['education', 'Education'],
   clubs: ['clubs', 'Clubs'],
   real_estate: ['real_estate', 'real-estate', 'Real Estate & Construction'],

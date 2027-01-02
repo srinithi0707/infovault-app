@@ -14,6 +14,7 @@ import { ErrorRetryCard } from '../components/ErrorRetryCard';
 import { MenuCategoryIcon } from '../components/MenuCategoryIcon';
 import { CategoryGridSkeleton } from '../components/Skeleton';
 import { useLanguage } from '../context/LanguageContext';
+import { useLocationBranding } from '../context/LocationBrandingContext';
 import {
   DIRECTORY_MAIN_CATEGORIES,
   DirectoryMainCategory,
@@ -55,6 +56,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({
   const isVerySmall = width < 360;
   const isDesktop = width >= 640;
   const { t } = useLanguage();
+  const { primaryWord, secondaryWord } = useLocationBranding();
   const [searchQuery, setSearchQuery] = useState('');
 
   const q = searchQuery.trim().toLowerCase();
@@ -120,9 +122,9 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({
       >
         <View style={styles.headerRow}>
           <View style={styles.headerTextWrap}>
-            <Text style={styles.headerBrand}>
-              <Text style={styles.brandStore}>INFO</Text>
-              <Text style={styles.brandMate}>VAULT</Text>
+            <Text style={styles.headerBrand} numberOfLines={1}>
+              <Text style={styles.brandStore}>{primaryWord} </Text>
+              <Text style={styles.brandMate}>{secondaryWord}</Text>
             </Text>
             <Text style={styles.headerTitle}>{t.allCategories}</Text>
             <Text style={styles.headerSubtitle}>

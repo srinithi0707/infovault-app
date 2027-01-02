@@ -43,7 +43,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         </View>
         <Text style={styles.title}>Scheduled Maintenance</Text>
         <Text style={styles.subtitle}>
-          InfoVault is temporarily unavailable while we perform essential
+          UPM APP is temporarily unavailable while we perform essential
           upgrades. Your account, payments, and data are completely safe.
         </Text>
 

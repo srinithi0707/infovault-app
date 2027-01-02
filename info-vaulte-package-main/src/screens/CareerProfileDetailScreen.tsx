@@ -15,12 +15,14 @@ import {
   Building2,
   Calendar,
   Download,
+  Dumbbell,
   Edit3,
   Eye,
   FileText,
   GraduationCap,
   Heart,
   Lock,
+  Scale,
   Sparkles,
   Trash2,
   Users,
@@ -37,6 +39,8 @@ import {
   UniversalProfileDetailLayout,
   UniversalSocialLink,
 } from '../components/UniversalProfileDetailLayout';
+import { SocialPlatform } from '../components/BrandSocialIcons';
+import { buildSocialUrl } from '../utils/socialLinks';
 import { useAuth } from '../context/AuthContext';
 import {
   CareerProfile,
@@ -49,7 +53,10 @@ import {
   CompanyServiceItem,
   isCompanyCategory,
   isCouplesCategory,
+  isFamilyCategory,
+  isFitnessCategory,
   isFriendsOrTeamsCategory,
+  isLawyerCategory,
   PortfolioMemoryItem,
 } from '../utils/portfolioCategoryHelpers';
 
@@ -79,7 +86,11 @@ export const CareerProfileDetailScreen: React.FC<
     profile.subProfileType
   );
   const isCompany = isCompanyCategory(profile.categoryFilter);
-  const useCustomLayout = isCouples || isFriendsOrTeams || isCompany;
+  const isFamily = isFamilyCategory(profile.categoryFilter);
+  const isFitness = isFitnessCategory(profile.categoryFilter);
+  const isLawyer = isLawyerCategory(profile.categoryFilter);
+  const useCustomLayout =
+    isCouples || isFriendsOrTeams || isCompany || isFamily || isFitness || isLawyer;
 
   const memories: PortfolioMemoryItem[] = Array.isArray(custom.memories)
     ? (custom.memories as PortfolioMemoryItem[])
@@ -163,30 +174,35 @@ export const CareerProfileDetailScreen: React.FC<
     isOwner || (profile.showResumePublicly && hasDetailAccess) || profile.showResumePublicly;
 
   const socialLinks: UniversalSocialLink[] = [];
-  if (profile.instagram) {
-    socialLinks.push({
-      platform: 'instagram',
-      url: profile.instagram.startsWith('http')
-        ? profile.instagram
-        : `https://instagram.com/${profile.instagram}`,
-    });
-  }
-  if (profile.facebook) {
-    socialLinks.push({
-      platform: 'facebook',
-      url: profile.facebook.startsWith('http')
-        ? profile.facebook
-        : `https://facebook.com/${profile.facebook}`,
-    });
-  }
-  if (profile.linkedin) {
-    socialLinks.push({
-      platform: 'linkedin',
-      url: profile.linkedin.startsWith('http')
-        ? profile.linkedin
-        : `https://linkedin.com/in/${profile.linkedin}`,
-    });
-  }
+  const seenSocialPlatforms = new Set<string>();
+  const addSocial = (platformRaw: string, rawVal?: string | null) => {
+    const pKey = (platformRaw.trim().toLowerCase() === 'twitter'
+      ? 'x'
+      : platformRaw.trim().toLowerCase()) as SocialPlatform;
+    if (!rawVal || seenSocialPlatforms.has(pKey)) return;
+    const built = buildSocialUrl(pKey, rawVal);
+    if (built.valid && built.url) {
+      seenSocialPlatforms.add(pKey);
+      socialLinks.push({ platform: pKey, url: built.url });
+    }
+  };
+
+  addSocial('instagram', profile.instagram);
+  addSocial('facebook', profile.facebook);
+  addSocial('youtube', profile.youtube);
+  addSocial('whatsapp', canViewWhatsapp ? profile.whatsapp : undefined);
+  addSocial('telegram', profile.telegram);
+  addSocial('x', profile.x);
+  addSocial('linkedin', profile.linkedin);
+  addSocial('website', profile.website || profile.portfolioUrl);
+
+  const customSocials = (custom.socialLinks && typeof custom.socialLinks === 'object'
+    ? custom.socialLinks
+    : {}) as Record<string, string>;
+  Object.entries(customSocials).forEach(([k, v]) => {
+    if (k === 'whatsapp' && !canViewWhatsapp) return;
+    addSocial(k, v);
+  });
 
   return (
     <UniversalProfileDetailLayout
@@ -598,6 +614,187 @@ export const CareerProfileDetailScreen: React.FC<
         </>
       )}
 
+      {/* FAMILY CUSTOM SECTIONS */}
+      {isFamily && (
+        <>
+          <View style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Heart size={18} color={COLORS.primary} />
+              <Text style={styles.cardTitle}>Our Family Story</Text>
+            </View>
+            <Text style={styles.bodyText}>
+              {typeof custom.familyStory === 'string' && custom.familyStory.trim()
+                ? custom.familyStory
+                : profile.aboutMe || 'Sharing our family story and values.'}
+            </Text>
+            {typeof custom.familyHeadName === 'string' && custom.familyHeadName.trim() ? (
+              <Text style={styles.boldText}>Family Head: {custom.familyHeadName}</Text>
+            ) : null}
+            {typeof custom.familyMembersCount === 'string' &&
+            custom.familyMembersCount.trim() ? (
+              <Text style={styles.mutedText}>
+                Members: {custom.familyMembersCount}
+              </Text>
+            ) : null}
+          </View>
+
+          {memories.length > 0 && (
+            <View style={styles.card}>
+              <View style={styles.cardHeaderRow}>
+                <Sparkles size={18} color={COLORS.primary} />
+                <Text style={styles.cardTitle}>Family Memories ({memories.length}/5)</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {memories.map((mem) => (
+                  <TouchableOpacity
+                    key={mem.id}
+                    style={{
+                      width: '47%',
+                      borderRadius: RADIUS.md,
+                      overflow: 'hidden',
+                      borderWidth: 1,
+                      borderColor: COLORS.border,
+                      backgroundColor: COLORS.background,
+                    }}
+                    activeOpacity={0.9}
+                    onPress={() => setViewingMemory(mem)}
+                  >
+                    <Image
+                      source={{ uri: mem.imageUrl }}
+                      style={{ width: '100%', height: 120 }}
+                      resizeMode="cover"
+                    />
+                    {mem.title || mem.description ? (
+                      <View style={{ padding: 8, gap: 2 }}>
+                        {mem.title ? (
+                          <Text style={styles.boldText} numberOfLines={1}>
+                            {mem.title}
+                          </Text>
+                        ) : null}
+                        {mem.description ? (
+                          <Text style={styles.mutedText} numberOfLines={2}>
+                            {mem.description}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+        </>
+      )}
+
+      {/* FITNESS PERSONS CUSTOM SECTIONS */}
+      {isFitness && (
+        <>
+          <View style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Dumbbell size={18} color={COLORS.primary} />
+              <Text style={styles.cardTitle}>Fitness Profile &amp; Specialty</Text>
+            </View>
+            {typeof custom.fitnessSpecialty === 'string' &&
+            custom.fitnessSpecialty.trim() ? (
+              <Text style={styles.boldText}>Specialty: {custom.fitnessSpecialty}</Text>
+            ) : null}
+            {typeof custom.gymStudioName === 'string' && custom.gymStudioName.trim() ? (
+              <Text style={styles.bodyText}>Gym / Studio: {custom.gymStudioName}</Text>
+            ) : null}
+            {typeof custom.fitnessCertifications === 'string' &&
+            custom.fitnessCertifications.trim() ? (
+              <Text style={styles.bodyText}>
+                Certifications: {custom.fitnessCertifications}
+              </Text>
+            ) : null}
+            {typeof custom.fitnessFocus === 'string' && custom.fitnessFocus.trim() ? (
+              <Text style={styles.bodyText}>{custom.fitnessFocus}</Text>
+            ) : profile.aboutMe ? (
+              <Text style={styles.bodyText}>{profile.aboutMe}</Text>
+            ) : null}
+          </View>
+
+          {memories.length > 0 && (
+            <View style={styles.card}>
+              <View style={styles.cardHeaderRow}>
+                <Dumbbell size={18} color={COLORS.primary} />
+                <Text style={styles.cardTitle}>Fitness Gallery ({memories.length}/5)</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {memories.map((mem) => (
+                  <TouchableOpacity
+                    key={mem.id}
+                    style={{
+                      width: '47%',
+                      borderRadius: RADIUS.md,
+                      overflow: 'hidden',
+                      borderWidth: 1,
+                      borderColor: COLORS.border,
+                      backgroundColor: COLORS.background,
+                    }}
+                    activeOpacity={0.9}
+                    onPress={() => setViewingMemory(mem)}
+                  >
+                    <Image
+                      source={{ uri: mem.imageUrl }}
+                      style={{ width: '100%', height: 120 }}
+                      resizeMode="cover"
+                    />
+                    {mem.title || mem.description ? (
+                      <View style={{ padding: 8, gap: 2 }}>
+                        {mem.title ? (
+                          <Text style={styles.boldText} numberOfLines={1}>
+                            {mem.title}
+                          </Text>
+                        ) : null}
+                        {mem.description ? (
+                          <Text style={styles.mutedText} numberOfLines={2}>
+                            {mem.description}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+        </>
+      )}
+
+      {/* LAWYER CUSTOM SECTIONS */}
+      {isLawyer && (
+        <View style={styles.card}>
+          <View style={styles.cardHeaderRow}>
+            <Scale size={18} color={COLORS.primary} />
+            <Text style={styles.cardTitle}>Legal Practice Details</Text>
+          </View>
+          {typeof custom.barCouncilId === 'string' && custom.barCouncilId.trim() ? (
+            <Text style={styles.boldText}>
+              Bar Council Enrollment No: {custom.barCouncilId}
+            </Text>
+          ) : null}
+          {typeof custom.practiceAreas === 'string' && custom.practiceAreas.trim() ? (
+            <Text style={styles.bodyText}>Practice Areas: {custom.practiceAreas}</Text>
+          ) : null}
+          {typeof custom.courtName === 'string' && custom.courtName.trim() ? (
+            <Text style={styles.bodyText}>Court / Location: {custom.courtName}</Text>
+          ) : null}
+          {profile.experienceLabel ? (
+            <Text style={styles.bodyText}>Experience: {profile.experienceLabel}</Text>
+          ) : null}
+          {typeof custom.consultationDetails === 'string' &&
+          custom.consultationDetails.trim() ? (
+            <Text style={styles.orangeSubText}>
+              Consultation: {custom.consultationDetails}
+            </Text>
+          ) : null}
+          {profile.aboutMe ? (
+            <Text style={[styles.bodyText, { marginTop: 6 }]}>{profile.aboutMe}</Text>
+          ) : null}
+        </View>
+      )}
+
       {/* STANDARD PORTFOLIO SECTIONS (HIDDEN FOR COUPLES, FRIENDS/TEAMS, COMPANY) */}
       {!useCustomLayout && (
         <>
@@ -863,14 +1060,16 @@ export const CareerProfileDetailScreen: React.FC<
           </TouchableOpacity>
           {viewingMemory ? (
             <View style={{ width: '100%', maxWidth: 520, alignItems: 'center', gap: 10 }}>
-              <Image
-                source={{ uri: viewingMemory.imageUrl }}
-                style={{ width: '100%', height: 380, borderRadius: RADIUS.lg }}
-                resizeMode="contain"
-              />
+              {viewingMemory.imageUrl ? (
+                <Image
+                  source={{ uri: viewingMemory.imageUrl }}
+                  style={{ width: '100%', height: 380, borderRadius: RADIUS.lg }}
+                  resizeMode="contain"
+                />
+              ) : null}
               {viewingMemory.title ? (
                 <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>
-                  {viewingMemory.title}
+                  {viewingMemory.title}{viewingMemory.year ? ` (${viewingMemory.year})` : ''}
                 </Text>
               ) : null}
               {viewingMemory.description ? (

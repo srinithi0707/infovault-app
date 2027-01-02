@@ -30,7 +30,17 @@ import { buildSocialUrl } from '../utils/socialLinks';
 import { CircularLogoPicker } from '../components/CircularLogoPicker';
 import { PlanPaymentModal } from '../components/PlanPaymentModal';
 import { DynamicFieldsDisplay } from '../components/DynamicFormRenderer';
-import { DraftProductItem, ProductsEditor } from '../components/ProductsEditorSection';
+import {
+  DraftProductItem,
+  isTaxiOrTransportCategory,
+  ProductsEditor,
+} from '../components/ProductsEditorSection';
+import { SearchableCategoryDropdown } from '../components/SearchableCategoryDropdown';
+import {
+  SERVICE_CATEGORIES_57,
+  SHOP_CATEGORIES_45,
+  TRAVEL_TRANSPORT_CATEGORIES_40,
+} from '../data/businessCategoriesData';
 import { ProfileCatalogSection } from '../components/ProfileCatalogSection';
 import { ReviewsSection } from '../components/ReviewsSection';
 import { ProfileSkeleton } from '../components/Skeleton';
@@ -470,13 +480,38 @@ export const BusinessProfileScreen: React.FC<BusinessProfileScreenProps> = ({
         }
         onBack={onBack}
       >
-        <ProfileCatalogSection
-          mode="products"
-          profileId={profile.id}
-          isOwner={isOwner}
-          accessToken={accessToken}
-          whatsappNumber={profile.whatsappNumber}
-        />
+        {(profile.category || '').toLowerCase().includes('shop') ? (
+          <ProfileCatalogSection
+            mode="products"
+            profileId={profile.id}
+            isOwner={isOwner}
+            accessToken={accessToken}
+            whatsappNumber={
+              profile.whatsappNumber ||
+              (profile.socialLinks as Record<string, string> | null)?.whatsapp ||
+              null
+            }
+            businessName={profile.businessName}
+          />
+        ) : (profile.category || '').toLowerCase().includes('service') &&
+          !isTaxiOrTransportCategory(
+            profile.category,
+            profile.subCategory,
+            profile.businessCategory
+          ) ? (
+          <ProfileCatalogSection
+            mode="services"
+            profileId={profile.id}
+            isOwner={isOwner}
+            accessToken={accessToken}
+            whatsappNumber={
+              profile.whatsappNumber ||
+              (profile.socialLinks as Record<string, string> | null)?.whatsapp ||
+              null
+            }
+            businessName={profile.businessName}
+          />
+        ) : null}
 
         <DynamicFieldsDisplay
           dynamicFields={profile.dynamicFields}
@@ -503,7 +538,7 @@ export const BusinessProfileScreen: React.FC<BusinessProfileScreenProps> = ({
           <Text style={styles.headerSub}>
             {mode === 'view'
               ? `${profile?.businessCategory || ''} • ${profile?.publicationStatus || ''}`
-              : 'One Business Profile per InfoVault account'}
+              : 'One Business Profile per UPM App account'}
           </Text>
         </View>
         {mode === 'view' && profile ? (
@@ -664,13 +699,30 @@ export const BusinessProfileScreen: React.FC<BusinessProfileScreenProps> = ({
               </TouchableOpacity>
             </View>
 
-            <ProfileCatalogSection
-              mode="products"
-              profileId={profile.id}
-              isOwner={isOwner}
-              accessToken={accessToken}
-              whatsappNumber={profile.whatsappNumber}
-            />
+            {(profile.category || '').toLowerCase().includes('shop') ? (
+              <ProfileCatalogSection
+                mode="products"
+                profileId={profile.id}
+                isOwner={isOwner}
+                accessToken={accessToken}
+                whatsappNumber={profile.whatsappNumber}
+                businessName={profile.businessName}
+              />
+            ) : (profile.category || '').toLowerCase().includes('service') &&
+              !isTaxiOrTransportCategory(
+                profile.category,
+                profile.subCategory,
+                profile.businessCategory
+              ) ? (
+              <ProfileCatalogSection
+                mode="services"
+                profileId={profile.id}
+                isOwner={isOwner}
+                accessToken={accessToken}
+                whatsappNumber={profile.whatsappNumber}
+                businessName={profile.businessName}
+              />
+            ) : null}
 
             <DynamicFieldsDisplay
               dynamicFields={profile.dynamicFields}
@@ -736,23 +788,50 @@ export const BusinessProfileScreen: React.FC<BusinessProfileScreenProps> = ({
               </TouchableOpacity>
             </View>
 
-            {mode === 'edit' && profile?.id ? (
+            {businessCategory.toLowerCase().includes('shop') ? (
+              mode === 'edit' && profile?.id ? (
+                <ProfileCatalogSection
+                  mode="products"
+                  profileId={profile.id}
+                  isOwner={true}
+                  accessToken={accessToken}
+                  whatsappNumber={
+                    profile.whatsappNumber ||
+                    (profile.socialLinks as Record<string, string> | null)?.whatsapp ||
+                    null
+                  }
+                  businessName={profile.businessName}
+                />
+              ) : (
+                <View style={styles.card}>
+                  <ProductsEditor
+                    value={draftProducts}
+                    onChange={setDraftProducts}
+                    accessToken={accessToken}
+                  />
+                </View>
+              )
+            ) : businessCategory.toLowerCase().includes('service') &&
+              !isTaxiOrTransportCategory(
+                businessCategory,
+                subCategory,
+                profile?.category
+              ) &&
+              mode === 'edit' &&
+              profile?.id ? (
               <ProfileCatalogSection
-                mode="products"
+                mode="services"
                 profileId={profile.id}
                 isOwner={true}
                 accessToken={accessToken}
-                whatsappNumber={profile.whatsappNumber}
+                whatsappNumber={
+                  profile.whatsappNumber ||
+                  (profile.socialLinks as Record<string, string> | null)?.whatsapp ||
+                  null
+                }
+                businessName={profile.businessName}
               />
-            ) : (
-              <View style={styles.card}>
-                <ProductsEditor
-                  value={draftProducts}
-                  onChange={setDraftProducts}
-                  accessToken={accessToken}
-                />
-              </View>
-            )}
+            ) : null}
 
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Business Information</Text>
@@ -803,41 +882,31 @@ export const BusinessProfileScreen: React.FC<BusinessProfileScreenProps> = ({
               </ScrollView>
 
               {(() => {
+                const bcLower = businessCategory.toLowerCase();
                 const matchedCat = dynamicCatTree.find(
                   (c) =>
-                    c.name.toLowerCase() === businessCategory.toLowerCase() ||
-                    (c.key === 'shops' && businessCategory.toLowerCase().includes('shop')) ||
-                    (c.key === 'services' && businessCategory.toLowerCase().includes('service'))
+                    c.name.toLowerCase() === bcLower ||
+                    (c.key === 'shops' && bcLower.includes('shop')) ||
+                    (c.key === 'services' && bcLower.includes('service'))
                 );
-                const subs = matchedCat?.subcategories || [];
-                if (subs.length > 0) {
+                const dropdownOptions = bcLower.includes('shop')
+                  ? SHOP_CATEGORIES_45
+                  : bcLower.includes('transport') || bcLower.includes('travel')
+                    ? TRAVEL_TRANSPORT_CATEGORIES_40
+                    : bcLower.includes('service')
+                      ? SERVICE_CATEGORIES_57
+                      : (matchedCat?.subcategories || []).map((s) => s.name);
+
+                if (dropdownOptions.length > 0) {
                   return (
-                    <>
-                      <Text style={styles.label}>
-                        Subcategory ({matchedCat?.name}) *
-                      </Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                        {subs.map((s) => {
-                          const active = subCategory === s.name;
-                          return (
-                            <TouchableOpacity
-                              key={s.id}
-                              style={[styles.chip, active && styles.chipActive]}
-                              onPress={() => setSubCategory(s.name)}
-                            >
-                              <Text
-                                style={[
-                                  styles.chipText,
-                                  active && styles.chipTextActive,
-                                ]}
-                              >
-                                {s.name}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    </>
+                    <SearchableCategoryDropdown
+                      label={`Subcategory (${matchedCat?.name || businessCategory}) *`}
+                      placeholder="Tap to search & select category..."
+                      modalTitle={`Select ${matchedCat?.name || businessCategory} Category`}
+                      options={dropdownOptions}
+                      value={subCategory || null}
+                      onSelect={(val) => setSubCategory(val)}
+                    />
                   );
                 }
                 return (
